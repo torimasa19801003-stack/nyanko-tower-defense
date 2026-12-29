@@ -50,13 +50,13 @@ const up=document.createElement('button');up.onclick=()=>{const k=S.lvl*300;if(S
 const rs=document.createElement('button');rs.textContent='リスタート';rs.onclick=()=>init();ui.appendChild(rs);
 const lb=document.createElement('button');lb.textContent='ロビーへ';lb.onclick=showLobby;ui.appendChild(lb);
 function spawn(i){const t=TYPES[i];if(S.over||S.m<t.cost||S.cds[i]>0)return;S.m-=t.cost;S.cds[i]=t.cool;S.u.push({...t,x:PB+20,mhp:t.hp,cdt:0,team:0})}
-function spawnE(){const st=STAGES[S.st],r=Math.random(),k=S.t/3600*st.sc;const mx=st.mix;let i=r<mx[0]/(mx[0]+mx[1])?0:1;const e=ENEMY[i],m=(1+k*.5)*(1+S.st*.15);S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*(1+k*.2),x:EB-20,cdt:0,team:1})}
+function spawnE(){const st=STAGES[S.st],r=Math.random(),k=S.t/3600*st.sc;const mx=st.mix;let i=r<mx[0]/(mx[0]+mx[1])*.6?0:1;const e=ENEMY[i],m=(1+k*.5)*(1+S.st*.15);S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*(1+k*.2),x:EB-20,cdt:0,team:1})}
 function hit(a,tgt,bx){a.cdt=a.cd;if(tgt){const vs=a.aoe?S.u.filter(b=>b.team!==a.team&&Math.abs(b.x-tgt.x)<=a.aoe):[tgt];for(const v of vs){v.hp-=a.atk;v.x+=a.team?-3:3}if(a.aoe)S.shots.push({x:tgt.x,y:GY-15,r:a.aoe,l:10});else if(a.rng>100)S.shots.push({x:a.x,y:GY-20,tx:tgt.x,l:8})}else{if(a.team)S.pb-=a.atk;else S.eb-=a.atk}}
 function step(){
 if(S.over)return;S.t++;
 S.m=Math.min(S.mx,S.m+0.35+S.lvl*0.18);
 S.cds=S.cds.map(x=>Math.max(0,x-1));
-S.esp--;if(S.esp<=0){spawnE();const st=STAGES[S.st];S.esp=Math.max(50,st.iv-S.t/30)}
+S.esp--;if(S.esp<=0){spawnE();const st=STAGES[S.st];S.esp=Math.max(80,st.iv*1.4-S.t/30)}
 {const st=STAGES[S.st],m=1+S.st*.1;
 const cs=(k,th,e)=>{if(!S.tr[k]&&S.eb<=S.eMax*th){S.tr[k]=1;S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*m,x:EB-20,cdt:0,team:1})}};
 if(st.mix[2]>0){cs(0,.75,ENEMY[2]);cs(1,.5,ENEMY[2]);cs(2,.25,ENEMY[2])}
