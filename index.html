@@ -28,7 +28,7 @@ const ENEMY=[
 {n:'わんこ',hp:50,atk:5,spd:1,rng:28,cd:50,col:'#a85',s:13},
 {n:'へび',hp:90,atk:8,spd:1.6,rng:28,cd:45,col:'#5a5',s:13},
 {n:'くま',hp:400,atk:25,spd:0.7,rng:34,cd:70,col:'#843',s:22},
-{n:'ボス',hp:1500,atk:60,spd:0.5,rng:40,cd:80,col:'#c22',s:30}];
+{n:'ボス',hp:900,atk:30,spd:0.45,rng:40,cd:100,col:'#c22',s:30}];
 const STAGES=[
 {n:'草原',bg:'#8fd3ff',gr:'#6c4',eb:1500,iv:220,mix:[.7,.3,0],sc:.6,boss:0},
 {n:'わんこ平原',bg:'#bfe6a0',gr:'#7b4',eb:2500,iv:190,mix:[.55,.3,.15],sc:.8,boss:0},
@@ -57,7 +57,7 @@ if(S.over)return;S.t++;
 S.m=Math.min(S.mx,S.m+0.35+S.lvl*0.18);
 S.cds=S.cds.map(x=>Math.max(0,x-1));
 S.esp--;if(S.esp<=0){spawnE();const st=STAGES[S.st];S.esp=Math.max(50,st.iv-S.t/30)}
-{const st=STAGES[S.st];if(st.boss&&S.t==st.boss){const e=ENEMY[3],m=1+S.st*.2;S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,x:EB-20,cdt:0,team:1})}}
+{const st=STAGES[S.st];if(st.boss&&S.t==st.boss){const e=ENEMY[3],m=1+S.st*.1;S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*m,x:EB-20,cdt:0,team:1})}}
 for(const a of S.u){
 a.cdt=Math.max(0,a.cdt-1);
 const dir=a.team?-1:1;
