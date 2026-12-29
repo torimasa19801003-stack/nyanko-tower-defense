@@ -8,59 +8,159 @@ canvas{background:#8fd3ff;max-width:100%;display:block;margin:0 auto;touch-actio
 #ui{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px}
 button{font-size:15px;padding:8px 10px;border:2px solid #000;border-radius:8px;background:#ffd84d;cursor:pointer}
 button:disabled{opacity:.4}
-#lobby{padding:10px}#stages{display:flex;flex-direction:column;gap:10px;max-width:420px;margin:12px auto}
-#stages button{font-size:18px;padding:14px;text-align:left}
+#lobby{padding:10px}
+#tabs{display:flex;gap:8px;justify-content:center;margin:8px}
+#tabs button.on{background:#fff}
+.panel{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.panel button{font-size:17px;padding:12px;text-align:left}
+.panel h3{margin:10px 0 0;text-align:left;color:#ffd84d}
+#gold{font-size:20px;margin:4px}
+.res{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.card{border:2px solid;border-radius:8px;padding:6px 8px;background:#333;min-width:90px;font-size:13px}
+.card.sel{background:#365}
 </style></head><body>
-<div id="lobby"><h1>🐱 ねこタワーディフェンス</h1><div id="stages"></div><div style="font-size:13px">クリアすると次のステージが解放されます</div></div>
+<div id="lobby"><h1>🐱 ねこタワーディフェンス</h1><div id="gold"></div>
+<div id="tabs"><button data-t="st">ステージ</button><button data-t="ga">ガチャ</button><button data-t="lo">編成</button></div>
+<div id="panel" class="panel"></div></div>
 <canvas id="c" width="900" height="360" style="display:none"></canvas>
 <div id="ui" style="display:none"></div>
-<div style="font-size:13px;padding:4px">お金を貯めてユニットを出し、敵の城を壊そう!(お金は自動で増加・城のレベルUPで増加速度UP)</div>
+<div style="font-size:13px;padding:4px">お金を貯めてユニットを出し、敵の城を壊そう!クリアで💎ゴールドを獲得 → ガチャで新ユニット</div>
 <script>
 const c=document.getElementById('c'),g=c.getContext('2d');
 const W=900,GY=300,PB=60,EB=840;
-const TYPES=[
-{n:'ネコ',cost:50,hp:60,atk:6,spd:1.2,rng:30,cd:50,col:'#fff',cool:60,s:14,aoe:40},
-{n:'タンク',cost:100,hp:250,atk:5,spd:0.8,rng:30,cd:60,col:'#cde',cool:120,s:18,aoe:50},
-{n:'アーチャー',cost:150,hp:70,atk:12,spd:1,rng:130,cd:60,col:'#afa',cool:180,s:14},
-{n:'ファイター',cost:250,hp:160,atk:30,spd:1.5,rng:34,cd:45,col:'#fa8',cool:260,s:17,aoe:60},
-{n:'ビッグ',cost:500,hp:700,atk:60,spd:0.9,rng:45,cd:70,col:'#f6f',cool:600,s:26}];
-const ENEMY=[
-{n:'わんこ',hp:50,atk:5,spd:1,rng:28,cd:50,col:'#a85',s:13},
-{n:'へび',hp:90,atk:8,spd:1.6,rng:28,cd:45,col:'#5a5',s:13},
-{n:'くま',hp:400,atk:25,spd:0.7,rng:34,cd:70,col:'#843',s:22},
-{n:'ボス',hp:900,atk:30,spd:0.45,rng:40,cd:100,col:'#c22',s:30}];
+const $=id=>document.getElementById(id);
+const RN=['★','★★','★★★','★★★★'],RC=['#ccc','#6cf','#c6f','#fc3'];
+const UNITS=[
+{n:'ネコ',ic:'🐱',r:0,cost:50,hp:60,atk:6,spd:1.2,rng:30,cd:50,col:'#fff',cool:60,s:14,aoe:40},
+{n:'タンク',ic:'🛡️',r:0,cost:100,hp:250,atk:5,spd:0.8,rng:30,cd:60,col:'#cde',cool:120,s:18,aoe:50},
+{n:'アーチャー',ic:'🏹',r:0,cost:150,hp:70,atk:12,spd:1,rng:130,cd:60,col:'#afa',cool:180,s:14},
+{n:'ファイター',ic:'👊',r:0,cost:250,hp:160,atk:30,spd:1.5,rng:34,cd:45,col:'#fa8',cool:260,s:17,aoe:60},
+{n:'ビッグ',ic:'🦁',r:0,cost:500,hp:700,atk:60,spd:0.9,rng:45,cd:70,col:'#f6f',cool:600,s:26},
+// ガチャ限定 (id 5〜)
+{n:'ちびネコ',ic:'🐈',r:0,cost:30,hp:45,atk:5,spd:1.7,rng:28,cd:40,col:'#fff',cool:40,s:11,g:1},
+{n:'ボクサー',ic:'🥊',r:0,cost:120,hp:130,atk:20,spd:1.3,rng:30,cd:35,col:'#f88',cool:100,s:15,g:1},
+{n:'ニンジャ',ic:'🥷',r:1,cost:200,hp:110,atk:24,spd:2.3,rng:32,cd:35,col:'#99a',cool:140,s:14,aoe:35,g:1},
+{n:'ガンナー',ic:'🔫',r:1,cost:300,hp:120,atk:22,spd:1,rng:170,cd:50,col:'#cc8',cool:200,s:15,g:1},
+{n:'魔法使い',ic:'🧙',r:1,cost:350,hp:100,atk:26,spd:0.9,rng:150,cd:70,col:'#a8f',cool:220,s:15,aoe:65,g:1},
+{n:'サムライ',ic:'⚔️',r:1,cost:400,hp:320,atk:48,spd:1.3,rng:40,cd:55,col:'#e66',cool:260,s:19,aoe:55,g:1},
+{n:'ロボネコ',ic:'🤖',r:2,cost:600,hp:650,atk:60,spd:1,rng:160,cd:60,col:'#8cf',cool:420,s:22,aoe:60,g:1},
+{n:'宇宙ネコ',ic:'🚀',r:2,cost:800,hp:520,atk:75,spd:1.6,rng:210,cd:45,col:'#6af',cool:480,s:20,aoe:70,g:1},
+{n:'ドラゴン',ic:'🐉',r:3,cost:900,hp:1300,atk:95,spd:1.1,rng:75,cd:60,col:'#4d4',cool:600,s:30,aoe:95,g:1}];
+UNITS.forEach((u,i)=>u.id=i);
+const GACHA=UNITS.filter(u=>u.g);
+const ENEMYSETS=[
+[{n:'わんこ',ic:'🐶',hp:50,atk:5,spd:1,rng:28,cd:50,col:'#a85',s:13},
+{n:'へび',ic:'🐍',hp:90,atk:8,spd:1.6,rng:28,cd:45,col:'#5a5',s:13},
+{n:'くま',ic:'🐻',hp:400,atk:25,spd:0.7,rng:34,cd:70,col:'#843',s:22},
+{n:'ボス',ic:'👹',hp:900,atk:30,spd:0.45,rng:40,cd:100,col:'#c22',s:30}],
+[{n:'きつね',ic:'🦊',hp:120,atk:10,spd:1.1,rng:28,cd:50,col:'#e83',s:13},
+{n:'忍者',ic:'🥷',hp:160,atk:14,spd:1.9,rng:28,cd:45,col:'#336',s:13},
+{n:'鬼',ic:'👺',hp:900,atk:45,spd:0.7,rng:36,cd:75,col:'#d33',s:24},
+{n:'がしゃどくろ',ic:'💀',hp:1800,atk:55,spd:0.45,rng:42,cd:100,col:'#ddd',s:32}],
+[{n:'ロボ',ic:'🤖',hp:250,atk:18,spd:1.1,rng:30,cd:50,col:'#9ab',s:14},
+{n:'ドローン',ic:'🛸',hp:200,atk:22,spd:2,rng:30,cd:45,col:'#4cf',s:12},
+{n:'戦車',ic:'🚜',hp:1500,atk:70,spd:0.7,rng:38,cd:80,col:'#567',s:25},
+{n:'AIコア',ic:'🧠',hp:3000,atk:90,spd:0.45,rng:44,cd:100,col:'#0ff',s:33}],
+[{n:'エイリアン',ic:'👽',hp:450,atk:30,spd:1.2,rng:30,cd:50,col:'#6d6',s:14},
+{n:'UFO',ic:'🛸',hp:350,atk:40,spd:2.1,rng:30,cd:45,col:'#ccf',s:13},
+{n:'巨大イカ',ic:'🦑',hp:2600,atk:110,spd:0.7,rng:40,cd:85,col:'#a4d',s:26},
+{n:'宇宙大王',ic:'👾',hp:5000,atk:130,spd:0.45,rng:46,cd:100,col:'#f4a',s:34}]];
+const CHAPTERS=['はじまり編','日本編','未来編','宇宙編'];
 const STAGES=[
-{n:'草原',bg:'#8fd3ff',gr:'#6c4',eb:1500,iv:220,mix:[.7,.3,0],sc:.6,boss:0},
-{n:'わんこ平原',bg:'#bfe6a0',gr:'#7b4',eb:2500,iv:190,mix:[.55,.3,.15],sc:.8,boss:0},
-{n:'へび砂漠',bg:'#ffe39a',gr:'#dc8',eb:3500,iv:170,mix:[.3,.5,.2],sc:1,boss:0},
-{n:'くまの森',bg:'#8fb98f',gr:'#363',eb:5000,iv:150,mix:[.25,.3,.45],sc:1.2,boss:0},
-{n:'雪山',bg:'#dff3ff',gr:'#fff',eb:6500,iv:135,mix:[.2,.4,.4],sc:1.4,boss:3600},
-{n:'ボス城',bg:'#8a7aa8',gr:'#445',eb:9000,iv:120,mix:[.2,.3,.5],sc:1.6,boss:1800}];
-let S,scene='lobby',cleared=+(localStorage.getItem('nyanko_cleared')||0);
-function init(i){if(i===undefined)i=S.st;const st=STAGES[i];S={st:i,m:100,mx:500,lvl:1,pb:1000,eb:st.eb,eMax:st.eb,pMax:1000,u:[],f:[],t:0,cds:TYPES.map(_=>0),over:0,esp:0,win:0,shots:[],tr:[]}}
-function showLobby(){scene='lobby';$l.style.display='';c.style.display=ui.style.display='none';
-const el=document.getElementById('stages');el.innerHTML='';
-STAGES.forEach((s,i)=>{const b=document.createElement('button');const ok=i<=cleared;
-b.textContent=(i<cleared?'⭐ ':ok?'▶ ':'🔒 ')+'ステージ'+(i+1)+' '+s.n;b.disabled=!ok;b.onclick=()=>startStage(i);el.appendChild(b)})}
-function startStage(i){init(i);scene='play';$l.style.display='none';c.style.display='block';ui.style.display='flex';c.style.background=STAGES[i].bg}
-const $l=document.getElementById('lobby');
-const ui=document.getElementById('ui'),btns=[];
-TYPES.forEach((t,i)=>{const b=document.createElement('button');b.onclick=()=>spawn(i);ui.appendChild(b);btns.push(b)});
-const up=document.createElement('button');up.onclick=()=>{const k=S.lvl*300;if(S.m>=k&&S.lvl<8){S.m-=k;S.lvl++;S.mx+=300}};ui.appendChild(up);
-const rs=document.createElement('button');rs.textContent='リスタート';rs.onclick=()=>init();ui.appendChild(rs);
-const lb=document.createElement('button');lb.textContent='ロビーへ';lb.onclick=showLobby;ui.appendChild(lb);
-function spawn(i){const t=TYPES[i];if(S.over||S.m<t.cost||S.cds[i]>0)return;S.m-=t.cost;S.cds[i]=t.cool;S.u.push({...t,x:PB+20,mhp:t.hp,cdt:0,team:0})}
-function spawnE(){const st=STAGES[S.st],r=Math.random(),k=S.t/3600*st.sc;const mx=st.mix;let i=r<mx[0]/(mx[0]+mx[1])*.6?0:1;const e=ENEMY[i],m=(1+k*.5)*(1+S.st*.15);S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*(1+k*.2),x:EB-20,cdt:0,team:1})}
-function hit(a,tgt,bx){a.cdt=a.cd;if(tgt){const vs=a.aoe?S.u.filter(b=>b.team!==a.team&&Math.abs(b.x-tgt.x)<=a.aoe):[tgt];for(const v of vs){v.hp-=a.atk}if(a.aoe)S.shots.push({x:tgt.x,y:GY-15,r:a.aoe,l:10});else if(a.rng>100)S.shots.push({x:a.x,y:GY-20,tx:tgt.x,l:8})}else{if(a.team)S.pb-=a.atk;else S.eb-=a.atk}}
+{ch:0,set:0,n:'草原',bg:'#8fd3ff',gr:'#6c4',eb:1500,iv:220,mix:[.7,.3,0],sc:.6,boss:0},
+{ch:0,set:0,n:'わんこ平原',bg:'#bfe6a0',gr:'#7b4',eb:2500,iv:190,mix:[.55,.3,.15],sc:.8,boss:0},
+{ch:0,set:0,n:'へび砂漠',bg:'#ffe39a',gr:'#dc8',eb:3500,iv:170,mix:[.3,.5,.2],sc:1,boss:0},
+{ch:0,set:0,n:'くまの森',bg:'#8fb98f',gr:'#363',eb:5000,iv:150,mix:[.25,.3,.45],sc:1.2,boss:0},
+{ch:0,set:0,n:'雪山',bg:'#dff3ff',gr:'#fff',eb:6500,iv:135,mix:[.2,.4,.4],sc:1.4,boss:1},
+{ch:0,set:0,n:'ボス城',bg:'#8a7aa8',gr:'#445',eb:9000,iv:120,mix:[.2,.3,.5],sc:1.6,boss:1},
+{ch:1,set:1,n:'江戸の町',bg:'#f8dcb0',gr:'#b86',eb:7000,iv:150,mix:[.6,.4,0],sc:1,boss:0},
+{ch:1,set:1,n:'京都の寺',bg:'#e8b8b8',gr:'#a76',eb:8500,iv:140,mix:[.45,.4,.15],sc:1.1,boss:0},
+{ch:1,set:1,n:'富士山',bg:'#bde0ff',gr:'#9a9',eb:10000,iv:130,mix:[.35,.4,.25],sc:1.2,boss:0},
+{ch:1,set:1,n:'大阪城',bg:'#ffd9a0',gr:'#865',eb:13000,iv:120,mix:[.3,.4,.3],sc:1.3,boss:1},
+{ch:2,set:2,n:'ネオ東京',bg:'#2a2a5a',gr:'#335',eb:11000,iv:140,mix:[.55,.45,0],sc:1.2,boss:0},
+{ch:2,set:2,n:'空中都市',bg:'#6fb7e8',gr:'#cde',eb:13000,iv:130,mix:[.4,.45,.15],sc:1.3,boss:0},
+{ch:2,set:2,n:'ロボ工場',bg:'#556',gr:'#445',eb:15000,iv:120,mix:[.3,.4,.3],sc:1.4,boss:0},
+{ch:2,set:2,n:'AI中枢',bg:'#0a2a3a',gr:'#146',eb:19000,iv:110,mix:[.3,.4,.3],sc:1.5,boss:1},
+{ch:3,set:3,n:'月面基地',bg:'#111',gr:'#aaa',eb:16000,iv:130,mix:[.5,.5,0],sc:1.4,boss:0},
+{ch:3,set:3,n:'火星',bg:'#4a1a10',gr:'#b53',eb:19000,iv:120,mix:[.4,.45,.15],sc:1.5,boss:0},
+{ch:3,set:3,n:'土星の輪',bg:'#1a1030',gr:'#cb8',eb:22000,iv:110,mix:[.3,.4,.3],sc:1.6,boss:0},
+{ch:3,set:3,n:'宇宙大王の要塞',bg:'#200a30',gr:'#424',eb:28000,iv:100,mix:[.3,.4,.3],sc:1.7,boss:1}];
+
+// セーブデータ
+let SV=JSON.parse(localStorage.getItem('nyanko_save2')||'null')||{cleared:+(localStorage.getItem('nyanko_cleared')||0),gold:300,owned:{},loadout:[0,1,2,3,4]};
+for(let i=0;i<5;i++)SV.owned[i]=SV.owned[i]||1;
+const save=()=>localStorage.setItem('nyanko_save2',JSON.stringify(SV));
+
+let S,TYPES=[],scene='lobby',tab='st',gachaRes=[];
+const ui=$('ui'),btns=[];
+let up,rs,lb;
+
+function bonus(id){return 1+.1*((SV.owned[id]||1)-1)}
+function init(i){
+if(i===undefined)i=S.st;const st=STAGES[i];
+S={st:i,m:100,mx:500,lvl:1,pb:1000,eb:st.eb,eMax:st.eb,pMax:1000,u:[],t:0,cds:TYPES.map(_=>0),over:0,esp:0,win:0,shots:[],tr:[],gain:0}}
+function startStage(i){
+TYPES=SV.loadout.map(id=>{const u=UNITS[id],b=bonus(id);return {...u,hp:Math.round(u.hp*b),atk:u.atk*b}});
+init(i);scene='play';$('lobby').style.display='none';c.style.display='block';ui.style.display='flex';c.style.background=STAGES[i].bg;
+ui.innerHTML='';btns.length=0;
+TYPES.forEach((t,k)=>{const b=document.createElement('button');b.onclick=()=>spawn(k);ui.appendChild(b);btns.push(b)});
+up=document.createElement('button');up.onclick=()=>{const k=S.lvl*300;if(S.m>=k&&S.lvl<8){S.m-=k;S.lvl++;S.mx+=300}};ui.appendChild(up);
+rs=document.createElement('button');rs.textContent='リスタート';rs.onclick=()=>init();ui.appendChild(rs);
+lb=document.createElement('button');lb.textContent='ロビーへ';lb.onclick=showLobby;ui.appendChild(lb)}
+
+// ロビー
+function showLobby(){scene='lobby';$('lobby').style.display='';c.style.display=ui.style.display='none';renderLobby()}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;renderLobby()});
+function card(u,extra,onclick,sel){const d=document.createElement('div');d.className='card'+(sel?' sel':'');d.style.borderColor=RC[u.r];
+d.innerHTML='<div style="font-size:22px">'+u.ic+'</div><b>'+u.n+'</b><div style="color:'+RC[u.r]+'">'+RN[u.r]+'</div><div>'+extra+'</div>';
+if(onclick){d.style.cursor='pointer';d.onclick=onclick}return d}
+function renderLobby(){
+$('gold').textContent='💎 '+SV.gold+' ゴールド';
+document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+const p=$('panel');p.innerHTML='';
+if(tab==='st'){
+let last=-1;
+STAGES.forEach((s,i)=>{
+if(s.ch!==last){last=s.ch;const h=document.createElement('h3');h.textContent='— '+CHAPTERS[s.ch]+' —';p.appendChild(h)}
+const b=document.createElement('button'),ok=i<=SV.cleared;
+b.textContent=(i<SV.cleared?'⭐ ':ok?'▶ ':'🔒 ')+'ステージ'+(i+1)+' '+s.n;b.disabled=!ok;b.onclick=()=>startStage(i);p.appendChild(b)});
+}else if(tab==='ga'){
+const a=document.createElement('button');a.textContent='ガチャ 1回 💎100';a.disabled=SV.gold<100;a.onclick=()=>pull(1);
+const b=document.createElement('button');b.textContent='ガチャ 10回 💎900(★★以上1体確定)';b.disabled=SV.gold<900;b.onclick=()=>pull(10);
+p.append(a,b);
+const t=document.createElement('div');t.style.fontSize='13px';t.textContent='排出率: ★45% ★★35% ★★★15% ★★★★5% / 同じユニットが出ると+10%強化';p.appendChild(t);
+const r=document.createElement('div');r.className='res';gachaRes.forEach(u=>r.appendChild(card(u,SV.owned[u.id]>1?'+'+(SV.owned[u.id]-1)+' 強化':'NEW!')));p.appendChild(r);
+}else{
+const t=document.createElement('div');t.style.fontSize='13px';t.textContent='出撃ユニットを最大5体まで選択('+SV.loadout.length+'/5)。タップで入れ替え。';p.appendChild(t);
+const r=document.createElement('div');r.className='res';
+UNITS.filter(u=>SV.owned[u.id]).forEach(u=>{const sel=SV.loadout.includes(u.id),b=bonus(u.id);
+r.appendChild(card(u,'¥'+u.cost+' HP'+Math.round(u.hp*b)+' ATK'+Math.round(u.atk*b)+(u.aoe?' 範囲':''),()=>{
+if(sel){if(SV.loadout.length>1)SV.loadout=SV.loadout.filter(x=>x!==u.id)}else if(SV.loadout.length<5)SV.loadout.push(u.id);
+save();renderLobby()},sel))});
+p.appendChild(r)}}
+function roll(minR){const r=Math.random()*100;let k=r<45?0:r<80?1:r<95?2:3;if(k<minR)k=minR;const pool=GACHA.filter(u=>u.r===k);return pool[Math.random()*pool.length|0]}
+function pull(n){const cost=n===1?100:900;if(SV.gold<cost)return;SV.gold-=cost;gachaRes=[];
+for(let j=0;j<n;j++){const u=roll(n===10&&j===9&&!gachaRes.some(x=>x.r>=1)?1:0);SV.owned[u.id]=(SV.owned[u.id]||0)+1;gachaRes.push(u)}
+save();renderLobby()}
+
+// バトル
+function spawn(i){const t=TYPES[i];if(!t||S.over||S.m<t.cost||S.cds[i]>0)return;S.m-=t.cost;S.cds[i]=t.cool;S.u.push({...t,x:PB+20,mhp:t.hp,cdt:0,team:0})}
+function spawnE(){const st=STAGES[S.st],ES=ENEMYSETS[st.set],r=Math.random(),k=S.t/3600*st.sc,mx=st.mix;
+const e=ES[r<mx[0]/(mx[0]+mx[1])*.6?0:1],m=(1+k*.5)*(1+S.st*.1);
+S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*(1+k*.2),x:EB-20,cdt:0,team:1})}
+function hit(a,tgt){a.cdt=a.cd;if(tgt){const vs=a.aoe?S.u.filter(b=>b.team!==a.team&&Math.abs(b.x-tgt.x)<=a.aoe):[tgt];for(const v of vs)v.hp-=a.atk;
+if(a.aoe)S.shots.push({x:tgt.x,y:GY-15,r:a.aoe,l:10});else if(a.rng>100)S.shots.push({x:a.x,y:GY-20,tx:tgt.x,l:8})}
+else{if(a.team)S.pb-=a.atk;else S.eb-=a.atk}}
 function step(){
 if(S.over)return;S.t++;
 S.m=Math.min(S.mx,S.m+0.35+S.lvl*0.18);
 S.cds=S.cds.map(x=>Math.max(0,x-1));
-S.esp--;if(S.esp<=0){spawnE();const st=STAGES[S.st];S.esp=Math.max(80,st.iv*1.4-S.t/30)}
-{const st=STAGES[S.st],m=1+S.st*.1;
+const st=STAGES[S.st],ES=ENEMYSETS[st.set];
+S.esp--;if(S.esp<=0){spawnE();S.esp=Math.max(80,st.iv*1.4-S.t/30)}
+{const m=1+S.st*.1;
 const cs=(k,th,e)=>{if(!S.tr[k]&&S.eb<=S.eMax*th){S.tr[k]=1;S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*m,x:EB-20,cdt:0,team:1})}};
-if(st.mix[2]>0){cs(0,.6,ENEMY[2]);cs(1,.25,ENEMY[2])}
-if(st.boss)cs(3,.4,ENEMY[3])}
+if(st.mix[2]>0){cs(0,.6,ES[2]);cs(1,.25,ES[2])}
+if(st.boss)cs(3,.4,ES[3])}
 for(const a of S.u){
 a.cdt=Math.max(0,a.cdt-1);
 const dir=a.team?-1:1;
@@ -71,32 +171,37 @@ if(tgt&&d<=a.rng){if(!a.cdt)hit(a,tgt)}
 else if(bd<=a.rng){if(!a.cdt)hit(a,null)}
 else a.x+=a.spd*dir;
 }
-S.u=S.u.filter(a=>{if(a.hp<=0){if(a.team)S.m=Math.min(S.mx,S.m+15);return false}return true});
+const kr=15*(1+st.set*.8);
+S.u=S.u.filter(a=>{if(a.hp<=0){if(a.team)S.m=Math.min(S.mx,S.m+kr);return false}return true});
 S.shots.forEach(s=>s.l--);S.shots=S.shots.filter(s=>s.l>0);
-if(S.eb<=0){S.over=1;S.win=1;if(S.st>=cleared&&cleared<STAGES.length){cleared=S.st+1;localStorage.setItem('nyanko_cleared',cleared)}}if(S.pb<=0){S.over=1;S.win=0}
+if(S.eb<=0){S.over=1;S.win=1;
+const first=S.st>=SV.cleared;
+S.gain=first?100+S.st*20:30;SV.gold+=S.gain;
+if(first)SV.cleared=S.st+1;save()}
+if(S.pb<=0){S.over=1;S.win=0}
 }
 function bar(x,y,w,r,col){g.fillStyle='#000';g.fillRect(x-1,y-1,w+2,8);g.fillStyle=col;g.fillRect(x,y,w*Math.max(0,r),6)}
 function draw(){
+const st=STAGES[S.st];
 g.clearRect(0,0,W,360);
-g.fillStyle=STAGES[S.st].gr;g.fillRect(0,GY,W,60);
-// bases
+g.fillStyle=st.gr;g.fillRect(0,GY,W,60);
 g.fillStyle='#48f';g.fillRect(PB-25,GY-110,50,110);g.fillStyle='#f44';g.fillRect(EB-25,GY-140,50,140);
 bar(PB-30,GY-125,60,S.pb/S.pMax,'#4f4');bar(EB-30,GY-155,60,S.eb/S.eMax,'#f84');
 for(const a of S.u){
 const y=GY-a.s;g.fillStyle=a.col;g.strokeStyle='#000';g.lineWidth=2;
 g.beginPath();g.arc(a.x,y,a.s,0,7);g.fill();g.stroke();
-g.fillStyle='#000';g.fillRect(a.x+(a.team?-8:3),y-4,4,4);
-if(!a.team){g.beginPath();g.moveTo(a.x-a.s+2,y-a.s+6);g.lineTo(a.x-a.s+6,y-a.s-6);g.lineTo(a.x-2,y-a.s+2);g.fill();g.stroke()}
+g.font=Math.round(a.s*1.3)+'px serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#000';g.fillText(a.ic,a.x,y+1);g.textBaseline='alphabetic';
 if(a.hp<a.mhp)bar(a.x-15,y-a.s-10,30,a.hp/a.mhp,'#f33');
 }
 g.strokeStyle='#ff0';g.lineWidth=3;for(const s of S.shots){g.beginPath();if(s.r)g.arc(s.x,s.y,s.r*(1.2-s.l/25),0,7);else{g.moveTo(s.x,s.y);g.lineTo(s.tx,s.y)}g.stroke()}
-g.fillStyle='#000';g.font='bold 20px sans-serif';g.textAlign='left';
-g.fillText('💰 '+Math.floor(S.m)+' / '+S.mx+'   ステージ'+(S.st+1)+' '+STAGES[S.st].n,10,26);
-if(S.over){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,0,W,360);g.fillStyle='#fff';g.font='bold 56px sans-serif';g.textAlign='center';g.fillText(S.win?'勝利!':'敗北…',W/2,190)}
-TYPES.forEach((t,i)=>{btns[i].textContent=t.n+' ¥'+t.cost+(S.cds[i]>0?' ('+Math.ceil(S.cds[i]/60)+'s)':'');btns[i].disabled=S.m<t.cost||S.cds[i]>0});
+g.fillStyle=st.ch>=2?'#fff':'#000';g.font='bold 20px sans-serif';g.textAlign='left';
+g.fillText('💰 '+Math.floor(S.m)+' / '+S.mx+'   '+CHAPTERS[st.ch]+' ステージ'+(S.st+1)+' '+st.n,10,26);
+if(S.over){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,0,W,360);g.fillStyle='#fff';g.font='bold 56px sans-serif';g.textAlign='center';g.fillText(S.win?'勝利!':'敗北…',W/2,180);
+if(S.win){g.font='bold 24px sans-serif';g.fillText('💎 +'+S.gain+' ゴールド獲得',W/2,225)}}
+TYPES.forEach((t,i)=>{btns[i].textContent=(i+1)+'. '+t.ic+t.n+' ¥'+t.cost+(S.cds[i]>0?' ('+Math.ceil(S.cds[i]/60)+'s)':'');btns[i].disabled=S.m<t.cost||S.cds[i]>0});
 up.textContent=S.lvl>=8?'城MAX':'城強化 Lv'+S.lvl+' ¥'+S.lvl*300;up.disabled=S.lvl>=8||S.m<S.lvl*300;
 }
 addEventListener('keydown',e=>{const i=+e.key-1;if(scene==='play'&&i>=0&&i<5)spawn(i)});
 function loop(){if(scene==='play'){step();draw()}requestAnimationFrame(loop)}
-init(0);showLobby();loop();
+showLobby();loop();
 </script></body></html>
