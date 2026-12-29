@@ -147,7 +147,7 @@ if(a.aoe)S.shots.push({x:tgt.x,y:GY-15,r:a.aoe,l:10});else if(a.rng>100)S.shots.
 else{if(a.team)S.pb-=a.atk;else S.eb-=a.atk}}
 function step(){
 if(S.over)return;S.t++;
-S.m=Math.min(S.mx,S.m+0.35+S.lvl*0.18);
+S.m=Math.min(S.mx,S.m+0.7+S.lvl*0.36);
 S.cds=S.cds.map(x=>Math.max(0,x-1));
 const st=STAGES[S.st],ES=ENEMYSETS[st.set];
 S.esp--;if(S.esp<=0){spawnE();S.esp=Math.max(80,st.iv*1.4-S.t/30)}
