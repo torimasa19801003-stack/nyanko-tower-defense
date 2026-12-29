@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ねこタワーディフェンス</title>
+<style>
+body{margin:0;background:#222;color:#fff;font-family:sans-serif;text-align:center;user-select:none}
+canvas{background:#8fd3ff;max-width:100%;display:block;margin:0 auto;touch-action:manipulation}
+#ui{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px}
+button{font-size:15px;padding:8px 10px;border:2px solid #000;border-radius:8px;background:#ffd84d;cursor:pointer}
+button:disabled{opacity:.4}
+</style></head><body>
+<canvas id="c" width="900" height="360"></canvas>
+<div id="ui"></div>
+<div style="font-size:13px;padding:4px">お金を貯めてユニットを出し、敵の城を壊そう!(お金は自動で増加・城のレベルUPで増加速度UP)</div>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d');
+const W=900,GY=300,PB=60,EB=840;
+const TYPES=[
+{n:'ネコ',cost:50,hp:60,atk:6,spd:1.2,rng:30,cd:50,col:'#fff',cool:60,s:14},
+{n:'タンク',cost:100,hp:250,atk:5,spd:0.8,rng:30,cd:60,col:'#cde',cool:120,s:18},
+{n:'アーチャー',cost:150,hp:70,atk:12,spd:1,rng:130,cd:60,col:'#afa',cool:180,s:14},
+{n:'ファイター',cost:250,hp:160,atk:30,spd:1.5,rng:34,cd:45,col:'#fa8',cool:260,s:17},
+{n:'ビッグ',cost:500,hp:700,atk:60,spd:0.9,rng:45,cd:70,col:'#f6f',cool:600,s:26}];
+const ENEMY=[
+{n:'わんこ',hp:50,atk:5,spd:1,rng:28,cd:50,col:'#a85',s:13},
+{n:'へび',hp:90,atk:8,spd:1.6,rng:28,cd:45,col:'#5a5',s:13},
+{n:'くま',hp:400,atk:25,spd:0.7,rng:34,cd:70,col:'#843',s:22},
+{n:'ボス',hp:1500,atk:60,spd:0.5,rng:40,cd:80,col:'#c22',s:30}];
+let S;
+function init(){S={m:100,mx:500,lvl:1,pb:1000,eb:2000,eMax:2000,pMax:1000,u:[],f:[],t:0,cds:TYPES.map(_=>0),over:0,esp:0,win:0,shots:[]}}
+const ui=document.getElementById('ui'),btns=[];
+TYPES.forEach((t,i)=>{const b=document.createElement('button');b.onclick=()=>spawn(i);ui.appendChild(b);btns.push(b)});
+const up=document.createElement('button');up.onclick=()=>{const k=S.lvl*300;if(S.m>=k&&S.lvl<8){S.m-=k;S.lvl++;S.mx+=300}};ui.appendChild(up);
+const rs=document.createElement('button');rs.textContent='リスタート';rs.onclick=init;ui.appendChild(rs);
+function spawn(i){const t=TYPES[i];if(S.over||S.m<t.cost||S.cds[i]>0)return;S.m-=t.cost;S.cds[i]=t.cool;S.u.push({...t,x:PB+20,mhp:t.hp,cdt:0,team:0})}
+function spawnE(){const r=Math.random(),k=S.t/3600;let i=r<.5?0:r<.8?1:2;if(k>1&&r>.9)i=2;const e=ENEMY[i],m=1+k*.5;S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*(1+k*.2),x:EB-20,cdt:0,team:1})}
+function hit(a,tgt,bx){a.cdt=a.cd;if(tgt){tgt.hp-=a.atk;tgt.x+=a.team?-3:3;if(a.rng>100)S.shots.push({x:a.x,y:GY-20,tx:tgt.x,l:8})}else{if(a.team)S.pb-=a.atk;else S.eb-=a.atk}}
+function step(){
+if(S.over)return;S.t++;
+S.m=Math.min(S.mx,S.m+0.35+S.lvl*0.18);
+S.cds=S.cds.map(x=>Math.max(0,x-1));
+S.esp--;if(S.esp<=0){spawnE();S.esp=Math.max(60,200-S.t/30)}
+if(S.t==3600*2&&!S.boss){S.boss=1;const e=ENEMY[3];S.u.push({...e,mhp:e.hp,x:EB-20,cdt:0,team:1})}
+for(const a of S.u){
+a.cdt=Math.max(0,a.cdt-1);
+const dir=a.team?-1:1;
+let tgt=null,d=1e9;
+for(const b of S.u)if(b.team!==a.team){const dd=(b.x-a.x)*dir;if(dd>=-5&&dd<d){d=dd;tgt=b}}
+const bd=a.team?a.x-(PB+25):(EB-25)-a.x;
+if(tgt&&d<=a.rng){if(!a.cdt)hit(a,tgt)}
+else if(bd<=a.rng){if(!a.cdt)hit(a,null)}
+else a.x+=a.spd*dir;
+}
+S.u=S.u.filter(a=>{if(a.hp<=0){if(a.team)S.m=Math.min(S.mx,S.m+15);return false}return true});
+S.shots.forEach(s=>s.l--);S.shots=S.shots.filter(s=>s.l>0);
+if(S.eb<=0){S.over=1;S.win=1}if(S.pb<=0){S.over=1;S.win=0}
+}
+function bar(x,y,w,r,col){g.fillStyle='#000';g.fillRect(x-1,y-1,w+2,8);g.fillStyle=col;g.fillRect(x,y,w*Math.max(0,r),6)}
+function draw(){
+g.clearRect(0,0,W,360);
+g.fillStyle='#6c4';g.fillRect(0,GY,W,60);
+// bases
+g.fillStyle='#48f';g.fillRect(PB-25,GY-110,50,110);g.fillStyle='#f44';g.fillRect(EB-25,GY-140,50,140);
+bar(PB-30,GY-125,60,S.pb/S.pMax,'#4f4');bar(EB-30,GY-155,60,S.eb/S.eMax,'#f84');
+for(const a of S.u){
+const y=GY-a.s;g.fillStyle=a.col;g.strokeStyle='#000';g.lineWidth=2;
+g.beginPath();g.arc(a.x,y,a.s,0,7);g.fill();g.stroke();
+g.fillStyle='#000';g.fillRect(a.x+(a.team?-8:3),y-4,4,4);
+if(!a.team){g.beginPath();g.moveTo(a.x-a.s+2,y-a.s+6);g.lineTo(a.x-a.s+6,y-a.s-6);g.lineTo(a.x-2,y-a.s+2);g.fill();g.stroke()}
+if(a.hp<a.mhp)bar(a.x-15,y-a.s-10,30,a.hp/a.mhp,'#f33');
+}
+g.strokeStyle='#ff0';g.lineWidth=3;for(const s of S.shots){g.beginPath();g.moveTo(s.x,s.y);g.lineTo(s.tx,s.y);g.stroke()}
+g.fillStyle='#000';g.font='bold 20px sans-serif';g.textAlign='left';
+g.fillText('💰 '+Math.floor(S.m)+' / '+S.mx,10,26);
+if(S.over){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,0,W,360);g.fillStyle='#fff';g.font='bold 56px sans-serif';g.textAlign='center';g.fillText(S.win?'勝利!':'敗北…',W/2,190)}
+TYPES.forEach((t,i)=>{btns[i].textContent=t.n+' ¥'+t.cost+(S.cds[i]>0?' ('+Math.ceil(S.cds[i]/60)+'s)':'');btns[i].disabled=S.m<t.cost||S.cds[i]>0});
+up.textContent=S.lvl>=8?'城MAX':'城強化 Lv'+S.lvl+' ¥'+S.lvl*300;up.disabled=S.lvl>=8||S.m<S.lvl*300;
+}
+addEventListener('keydown',e=>{const i=+e.key-1;if(i>=0&&i<5)spawn(i)});
+function loop(){step();draw();requestAnimationFrame(loop)}
+init();loop();
+</script></body></html>

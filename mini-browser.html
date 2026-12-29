@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ミニブラウザ (HTTPS)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;font-family:sans-serif;background:#eee}
+#tabs{display:flex;background:#cfd4da;padding:4px 4px 0;gap:2px;overflow-x:auto}
+.tab{display:flex;align-items:center;gap:6px;max-width:180px;min-width:90px;padding:6px 10px;background:#b8bec6;border-radius:8px 8px 0 0;cursor:pointer;font-size:13px}
+.tab.on{background:#fff}
+.tab span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+.tab b{cursor:pointer;padding:0 4px;border-radius:50%}.tab b:hover{background:#0002}
+#plus{border:0;background:none;font-size:20px;cursor:pointer;padding:0 10px}
+#bar{display:flex;gap:6px;padding:6px;background:#fff;border-bottom:1px solid #ccc}
+#bar button{border:0;background:#f0f0f0;border-radius:6px;padding:6px 10px;font-size:16px;cursor:pointer}
+#bar button:disabled{opacity:.35}
+#url{flex:1;padding:6px 12px;border:1px solid #bbb;border-radius:16px;font-size:14px}
+#view{flex:1;position:relative;background:#fff}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#fff}
+iframe.on{display:block}
+#msg{position:absolute;top:0;left:0;right:0;background:#fff3cd;padding:6px 12px;font-size:13px;display:none;z-index:2}
+#home{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#fff;z-index:1}
+#home a{color:#06c;cursor:pointer;font-size:18px}
+</style></head><body>
+<div id="tabs"></div>
+<div id="bar">
+<button id="back" title="戻る">◀</button><button id="fwd" title="進む">▶</button><button id="rel" title="再読込">⟳</button><button id="hm" title="ホーム">🏠</button>
+<input id="url" placeholder="https://… または検索ワード" autocomplete="off">
+<button id="go">移動</button>
+</div>
+<div id="view"><div id="msg"></div>
+<div id="home"><h1>🌐 ミニブラウザ</h1><div>HTTPS のページだけ開きます</div>
+<a data-u="https://en.wikipedia.org">Wikipedia</a><a data-u="https://example.com">example.com</a><a data-u="https://developer.mozilla.org">MDN</a></div></div>
+<script>
+const $=id=>document.getElementById(id);
+let tabs=[],cur=null,n=0;
+function norm(s){
+  s=s.trim();if(!s)return null;
+  if(/^http:\/\//i.test(s))s='https://'+s.slice(7);
+  else if(!/^https:\/\//i.test(s)){
+    if(/^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(s))s='https://'+s;
+    else return 'https://duckduckgo.com/?q='+encodeURIComponent(s);
+  }
+  try{return new URL(s).href}catch(e){return null}
+}
+function newTab(u){
+  const f=document.createElement('iframe');
+  f.referrerPolicy='no-referrer';
+  f.sandbox='allow-scripts allow-same-origin allow-forms allow-popups';
+  $('view').appendChild(f);
+  const t={id:++n,f,hist:[],i:-1,title:'新しいタブ'};
+  tabs.push(t);select(t);if(u)nav(u);return t;
+}
+function select(t){cur=t;tabs.forEach(x=>x.f.classList.toggle('on',x===t&&x.i>=0));render()}
+function nav(s,push=true){
+  const u=norm(s);
+  if(!u){msg('URLが不正です');return}
+  const t=cur;
+  if(push){t.hist=t.hist.slice(0,t.i+1);t.hist.push(u);t.i++}
+  t.title=new URL(u).hostname;t.f.src=u;t.f.classList.add('on');
+  msg('');render();
+}
+function go(d){const t=cur,j=t.i+d;if(j<0||j>=t.hist.length)return;t.i=j;nav(t.hist[j],false)}
+function msg(m){$('msg').style.display=m?'block':'none';$('msg').textContent=m}
+function render(){
+  const T=$('tabs');T.innerHTML='';
+  tabs.forEach(t=>{
+    const d=document.createElement('div');d.className='tab'+(t===cur?' on':'');
+    d.innerHTML='<span></span><b>×</b>';d.firstChild.textContent=t.title;
+    d.onclick=()=>select(t);
+    d.querySelector('b').onclick=e=>{e.stopPropagation();close(t)};
+    T.appendChild(d);
+  });
+  const p=document.createElement('button');p.id='plus';p.textContent='+';p.onclick=()=>newTab();T.appendChild(p);
+  $('url').value=cur.i>=0?cur.hist[cur.i]:'';
+  $('back').disabled=cur.i<=0;$('fwd').disabled=cur.i>=cur.hist.length-1;
+  $('home').style.display=cur.i<0?'flex':'none';
+  tabs.forEach(x=>x.f.classList.toggle('on',x===cur&&x.i>=0));
+}
+function close(t){
+  t.f.remove();tabs=tabs.filter(x=>x!==t);
+  if(!tabs.length)newTab();else if(cur===t)select(tabs[tabs.length-1]);else render();
+}
+$('go').onclick=()=>nav($('url').value);
+$('url').onkeydown=e=>{if(e.key==='Enter')nav($('url').value)};
+$('url').onfocus=e=>e.target.select();
+$('back').onclick=()=>go(-1);$('fwd').onclick=()=>go(1);
+$('rel').onclick=()=>{if(cur.i>=0)cur.f.src=cur.hist[cur.i]};
+$('hm').onclick=()=>{cur.i=-1;cur.hist=[];cur.title='新しいタブ';cur.f.src='about:blank';msg('');render()};
+document.querySelectorAll('#home a').forEach(a=>a.onclick=()=>nav(a.dataset.u));
+// 埋め込みを拒否するサイトの案内
+setInterval(()=>{if(cur&&cur.i>=0&&!$('msg').textContent)return},1000);
+$('view').addEventListener('click',()=>{});
+msg('');
+newTab();
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='l'){e.preventDefault();$('url').focus()}});
+</script></body></html>
