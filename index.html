@@ -37,7 +37,7 @@ const STAGES=[
 {n:'雪山',bg:'#dff3ff',gr:'#fff',eb:6500,iv:135,mix:[.2,.4,.4],sc:1.4,boss:3600},
 {n:'ボス城',bg:'#8a7aa8',gr:'#445',eb:9000,iv:120,mix:[.2,.3,.5],sc:1.6,boss:1800}];
 let S,scene='lobby',cleared=+(localStorage.getItem('nyanko_cleared')||0);
-function init(i){if(i===undefined)i=S.st;const st=STAGES[i];S={st:i,m:100,mx:500,lvl:1,pb:1000,eb:st.eb,eMax:st.eb,pMax:1000,u:[],f:[],t:0,cds:TYPES.map(_=>0),over:0,esp:0,win:0,shots:[],bears:0}}
+function init(i){if(i===undefined)i=S.st;const st=STAGES[i];S={st:i,m:100,mx:500,lvl:1,pb:1000,eb:st.eb,eMax:st.eb,pMax:1000,u:[],f:[],t:0,cds:TYPES.map(_=>0),over:0,esp:0,win:0,shots:[],dogs:0}}
 function showLobby(){scene='lobby';$l.style.display='';c.style.display=ui.style.display='none';
 const el=document.getElementById('stages');el.innerHTML='';
 STAGES.forEach((s,i)=>{const b=document.createElement('button');const ok=i<=cleared;
@@ -50,7 +50,7 @@ const up=document.createElement('button');up.onclick=()=>{const k=S.lvl*300;if(S
 const rs=document.createElement('button');rs.textContent='リスタート';rs.onclick=()=>init();ui.appendChild(rs);
 const lb=document.createElement('button');lb.textContent='ロビーへ';lb.onclick=showLobby;ui.appendChild(lb);
 function spawn(i){const t=TYPES[i];if(S.over||S.m<t.cost||S.cds[i]>0)return;S.m-=t.cost;S.cds[i]=t.cool;S.u.push({...t,x:PB+20,mhp:t.hp,cdt:0,team:0})}
-function spawnE(){const st=STAGES[S.st],r=Math.random(),k=S.t/3600*st.sc;const mx=st.mix;let i=r<mx[0]?0:r<mx[0]+mx[1]?1:2;if(i==2){if(S.bears>=3)i=1;else S.bears++}const e=ENEMY[i],m=(1+k*.5)*(1+S.st*.15);S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*(1+k*.2),x:EB-20,cdt:0,team:1})}
+function spawnE(){const st=STAGES[S.st],r=Math.random(),k=S.t/3600*st.sc;const mx=st.mix;let i=r<mx[0]?0:r<mx[0]+mx[1]?1:2;if(i==0){if(S.dogs>=3)i=1;else S.dogs++}const e=ENEMY[i],m=(1+k*.5)*(1+S.st*.15);S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*(1+k*.2),x:EB-20,cdt:0,team:1})}
 function hit(a,tgt,bx){a.cdt=a.cd;if(tgt){tgt.hp-=a.atk;tgt.x+=a.team?-3:3;if(a.rng>100)S.shots.push({x:a.x,y:GY-20,tx:tgt.x,l:8})}else{if(a.team)S.pb-=a.atk;else S.eb-=a.atk}}
 function step(){
 if(S.over)return;S.t++;
