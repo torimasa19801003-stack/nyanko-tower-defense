@@ -59,7 +59,7 @@ S.cds=S.cds.map(x=>Math.max(0,x-1));
 S.esp--;if(S.esp<=0){spawnE();const st=STAGES[S.st];S.esp=Math.max(80,st.iv*1.4-S.t/30)}
 {const st=STAGES[S.st],m=1+S.st*.1;
 const cs=(k,th,e)=>{if(!S.tr[k]&&S.eb<=S.eMax*th){S.tr[k]=1;S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*m,x:EB-20,cdt:0,team:1})}};
-if(st.mix[2]>0){cs(0,.75,ENEMY[2]);cs(1,.5,ENEMY[2]);cs(2,.25,ENEMY[2])}
+if(st.mix[2]>0){cs(0,.6,ENEMY[2]);cs(1,.25,ENEMY[2])}
 if(st.boss)cs(3,.4,ENEMY[3])}
 for(const a of S.u){
 a.cdt=Math.max(0,a.cdt-1);
