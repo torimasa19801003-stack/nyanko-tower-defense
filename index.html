@@ -8,9 +8,12 @@ canvas{background:#8fd3ff;max-width:100%;display:block;margin:0 auto;touch-actio
 #ui{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px}
 button{font-size:15px;padding:8px 10px;border:2px solid #000;border-radius:8px;background:#ffd84d;cursor:pointer}
 button:disabled{opacity:.4}
+#lobby{padding:10px}#stages{display:flex;flex-direction:column;gap:10px;max-width:420px;margin:12px auto}
+#stages button{font-size:18px;padding:14px;text-align:left}
 </style></head><body>
-<canvas id="c" width="900" height="360"></canvas>
-<div id="ui"></div>
+<div id="lobby"><h1>🐱 ねこタワーディフェンス</h1><div id="stages"></div><div style="font-size:13px">クリアすると次のステージが解放されます</div></div>
+<canvas id="c" width="900" height="360" style="display:none"></canvas>
+<div id="ui" style="display:none"></div>
 <div style="font-size:13px;padding:4px">お金を貯めてユニットを出し、敵の城を壊そう!(お金は自動で増加・城のレベルUPで増加速度UP)</div>
 <script>
 const c=document.getElementById('c'),g=c.getContext('2d');
@@ -26,21 +29,35 @@ const ENEMY=[
 {n:'へび',hp:90,atk:8,spd:1.6,rng:28,cd:45,col:'#5a5',s:13},
 {n:'くま',hp:400,atk:25,spd:0.7,rng:34,cd:70,col:'#843',s:22},
 {n:'ボス',hp:1500,atk:60,spd:0.5,rng:40,cd:80,col:'#c22',s:30}];
-let S;
-function init(){S={m:100,mx:500,lvl:1,pb:1000,eb:2000,eMax:2000,pMax:1000,u:[],f:[],t:0,cds:TYPES.map(_=>0),over:0,esp:0,win:0,shots:[]}}
+const STAGES=[
+{n:'草原',bg:'#8fd3ff',gr:'#6c4',eb:1500,iv:220,mix:[.7,.3,0],sc:.6,boss:0},
+{n:'わんこ平原',bg:'#bfe6a0',gr:'#7b4',eb:2500,iv:190,mix:[.55,.3,.15],sc:.8,boss:0},
+{n:'へび砂漠',bg:'#ffe39a',gr:'#dc8',eb:3500,iv:170,mix:[.3,.5,.2],sc:1,boss:0},
+{n:'くまの森',bg:'#8fb98f',gr:'#363',eb:5000,iv:150,mix:[.25,.3,.45],sc:1.2,boss:0},
+{n:'雪山',bg:'#dff3ff',gr:'#fff',eb:6500,iv:135,mix:[.2,.4,.4],sc:1.4,boss:3600},
+{n:'ボス城',bg:'#8a7aa8',gr:'#445',eb:9000,iv:120,mix:[.2,.3,.5],sc:1.6,boss:1800}];
+let S,scene='lobby',cleared=+(localStorage.getItem('nyanko_cleared')||0);
+function init(i){if(i===undefined)i=S.st;const st=STAGES[i];S={st:i,m:100,mx:500,lvl:1,pb:1000,eb:st.eb,eMax:st.eb,pMax:1000,u:[],f:[],t:0,cds:TYPES.map(_=>0),over:0,esp:0,win:0,shots:[]}}
+function showLobby(){scene='lobby';$l.style.display='';c.style.display=ui.style.display='none';
+const el=document.getElementById('stages');el.innerHTML='';
+STAGES.forEach((s,i)=>{const b=document.createElement('button');const ok=i<=cleared;
+b.textContent=(i<cleared?'⭐ ':ok?'▶ ':'🔒 ')+'ステージ'+(i+1)+' '+s.n;b.disabled=!ok;b.onclick=()=>startStage(i);el.appendChild(b)})}
+function startStage(i){init(i);scene='play';$l.style.display='none';c.style.display='block';ui.style.display='flex';c.style.background=STAGES[i].bg}
+const $l=document.getElementById('lobby');
 const ui=document.getElementById('ui'),btns=[];
 TYPES.forEach((t,i)=>{const b=document.createElement('button');b.onclick=()=>spawn(i);ui.appendChild(b);btns.push(b)});
 const up=document.createElement('button');up.onclick=()=>{const k=S.lvl*300;if(S.m>=k&&S.lvl<8){S.m-=k;S.lvl++;S.mx+=300}};ui.appendChild(up);
-const rs=document.createElement('button');rs.textContent='リスタート';rs.onclick=init;ui.appendChild(rs);
+const rs=document.createElement('button');rs.textContent='リスタート';rs.onclick=()=>init();ui.appendChild(rs);
+const lb=document.createElement('button');lb.textContent='ロビーへ';lb.onclick=showLobby;ui.appendChild(lb);
 function spawn(i){const t=TYPES[i];if(S.over||S.m<t.cost||S.cds[i]>0)return;S.m-=t.cost;S.cds[i]=t.cool;S.u.push({...t,x:PB+20,mhp:t.hp,cdt:0,team:0})}
-function spawnE(){const r=Math.random(),k=S.t/3600;let i=r<.5?0:r<.8?1:2;if(k>1&&r>.9)i=2;const e=ENEMY[i],m=1+k*.5;S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*(1+k*.2),x:EB-20,cdt:0,team:1})}
+function spawnE(){const st=STAGES[S.st],r=Math.random(),k=S.t/3600*st.sc;const mx=st.mix;let i=r<mx[0]?0:r<mx[0]+mx[1]?1:2;const e=ENEMY[i],m=(1+k*.5)*(1+S.st*.15);S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*(1+k*.2),x:EB-20,cdt:0,team:1})}
 function hit(a,tgt,bx){a.cdt=a.cd;if(tgt){tgt.hp-=a.atk;tgt.x+=a.team?-3:3;if(a.rng>100)S.shots.push({x:a.x,y:GY-20,tx:tgt.x,l:8})}else{if(a.team)S.pb-=a.atk;else S.eb-=a.atk}}
 function step(){
 if(S.over)return;S.t++;
 S.m=Math.min(S.mx,S.m+0.35+S.lvl*0.18);
 S.cds=S.cds.map(x=>Math.max(0,x-1));
-S.esp--;if(S.esp<=0){spawnE();S.esp=Math.max(60,200-S.t/30)}
-if(S.t==3600*2&&!S.boss){S.boss=1;const e=ENEMY[3];S.u.push({...e,mhp:e.hp,x:EB-20,cdt:0,team:1})}
+S.esp--;if(S.esp<=0){spawnE();const st=STAGES[S.st];S.esp=Math.max(50,st.iv-S.t/30)}
+{const st=STAGES[S.st];if(st.boss&&S.t==st.boss){const e=ENEMY[3],m=1+S.st*.2;S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,x:EB-20,cdt:0,team:1})}}
 for(const a of S.u){
 a.cdt=Math.max(0,a.cdt-1);
 const dir=a.team?-1:1;
@@ -53,12 +70,12 @@ else a.x+=a.spd*dir;
 }
 S.u=S.u.filter(a=>{if(a.hp<=0){if(a.team)S.m=Math.min(S.mx,S.m+15);return false}return true});
 S.shots.forEach(s=>s.l--);S.shots=S.shots.filter(s=>s.l>0);
-if(S.eb<=0){S.over=1;S.win=1}if(S.pb<=0){S.over=1;S.win=0}
+if(S.eb<=0){S.over=1;S.win=1;if(S.st>=cleared&&cleared<STAGES.length){cleared=S.st+1;localStorage.setItem('nyanko_cleared',cleared)}}if(S.pb<=0){S.over=1;S.win=0}
 }
 function bar(x,y,w,r,col){g.fillStyle='#000';g.fillRect(x-1,y-1,w+2,8);g.fillStyle=col;g.fillRect(x,y,w*Math.max(0,r),6)}
 function draw(){
 g.clearRect(0,0,W,360);
-g.fillStyle='#6c4';g.fillRect(0,GY,W,60);
+g.fillStyle=STAGES[S.st].gr;g.fillRect(0,GY,W,60);
 // bases
 g.fillStyle='#48f';g.fillRect(PB-25,GY-110,50,110);g.fillStyle='#f44';g.fillRect(EB-25,GY-140,50,140);
 bar(PB-30,GY-125,60,S.pb/S.pMax,'#4f4');bar(EB-30,GY-155,60,S.eb/S.eMax,'#f84');
@@ -71,12 +88,12 @@ if(a.hp<a.mhp)bar(a.x-15,y-a.s-10,30,a.hp/a.mhp,'#f33');
 }
 g.strokeStyle='#ff0';g.lineWidth=3;for(const s of S.shots){g.beginPath();g.moveTo(s.x,s.y);g.lineTo(s.tx,s.y);g.stroke()}
 g.fillStyle='#000';g.font='bold 20px sans-serif';g.textAlign='left';
-g.fillText('💰 '+Math.floor(S.m)+' / '+S.mx,10,26);
+g.fillText('💰 '+Math.floor(S.m)+' / '+S.mx+'   ステージ'+(S.st+1)+' '+STAGES[S.st].n,10,26);
 if(S.over){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,0,W,360);g.fillStyle='#fff';g.font='bold 56px sans-serif';g.textAlign='center';g.fillText(S.win?'勝利!':'敗北…',W/2,190)}
 TYPES.forEach((t,i)=>{btns[i].textContent=t.n+' ¥'+t.cost+(S.cds[i]>0?' ('+Math.ceil(S.cds[i]/60)+'s)':'');btns[i].disabled=S.m<t.cost||S.cds[i]>0});
 up.textContent=S.lvl>=8?'城MAX':'城強化 Lv'+S.lvl+' ¥'+S.lvl*300;up.disabled=S.lvl>=8||S.m<S.lvl*300;
 }
-addEventListener('keydown',e=>{const i=+e.key-1;if(i>=0&&i<5)spawn(i)});
-function loop(){step();draw();requestAnimationFrame(loop)}
-init();loop();
+addEventListener('keydown',e=>{const i=+e.key-1;if(scene==='play'&&i>=0&&i<5)spawn(i)});
+function loop(){if(scene==='play'){step();draw()}requestAnimationFrame(loop)}
+init(0);showLobby();loop();
 </script></body></html>
