@@ -88,7 +88,7 @@ let S,TYPES=[],scene='lobby',tab='st',gachaRes=[],chSel=Math.min(3,STAGES[Math.m
 const ui=$('ui'),btns=[];
 let up,rs,lb;
 
-function bonus(id){return 1+.1*((SV.owned[id]||1)-1)}
+function bonus(id){return 1}
 function init(i){
 if(i===undefined)i=S.st;const st=STAGES[i];
 S={st:i,m:100,mx:500,lvl:1,pb:1000,eb:st.eb,eMax:st.eb,pMax:1000,u:[],t:0,cds:TYPES.map(_=>0),over:0,esp:0,win:0,shots:[],tr:[],gain:0}}
@@ -122,8 +122,8 @@ b.textContent=(i<SV.cleared?'⭐ ':ok?'▶ ':'🔒 ')+'ステージ'+(i+1)+' '+s
 const a=document.createElement('button');a.textContent='ガチャ 1回 💎100';a.disabled=SV.gold<100;a.onclick=()=>pull(1);
 const b=document.createElement('button');b.textContent='ガチャ 10回 💎900(★★以上1体確定)';b.disabled=SV.gold<900;b.onclick=()=>pull(10);
 p.append(a,b);
-const t=document.createElement('div');t.style.fontSize='13px';t.textContent='排出率: ★45% ★★35% ★★★15% ★★★★5% / 同じユニットが出ると+10%強化';p.appendChild(t);
-const r=document.createElement('div');r.className='res';gachaRes.forEach(u=>r.appendChild(card(u,SV.owned[u.id]>1?'+'+(SV.owned[u.id]-1)+' 強化':'NEW!')));p.appendChild(r);
+const t=document.createElement('div');t.style.fontSize='13px';t.textContent='排出率: ★45% ★★35% ★★★15% ★★★★5%';p.appendChild(t);
+const r=document.createElement('div');r.className='res';gachaRes.forEach(u=>r.appendChild(card(u,SV.owned[u.id]>1?'ダブり':'NEW!')));p.appendChild(r);
 }else{
 const t=document.createElement('div');t.style.fontSize='13px';t.textContent='出撃ユニットを最大5体まで選択('+SV.loadout.length+'/5)。タップで入れ替え。';p.appendChild(t);
 const r=document.createElement('div');r.className='res';
