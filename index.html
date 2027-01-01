@@ -29,7 +29,7 @@ button:disabled{opacity:.4}
 const c=document.getElementById('c'),g=c.getContext('2d');
 const W=900,GY=300,PB=60,EB=840;
 const $=id=>document.getElementById(id);
-const RN=['★','★★','★★★','★★★★'],RC=['#ccc','#6cf','#c6f','#fc3'];
+const RN=['★','★★','★★★','★★★★','👑ボス'],RC=['#ccc','#6cf','#c6f','#fc3','#f66'];
 const UNITS=[
 {n:'ネコ',ic:'🐱',r:0,cost:50,hp:60,atk:6,spd:1.2,rng:30,cd:50,col:'#fff',cool:60,s:14,aoe:40},
 {n:'タンク',ic:'🛡️',r:0,cost:100,hp:250,atk:5,spd:0.8,rng:30,cd:60,col:'#cde',cool:120,s:18,aoe:50},
@@ -55,9 +55,15 @@ const UNITS=[
 {n:'カメネコ',ic:'🐢',r:1,cost:250,hp:380,atk:12,spd:0.9,rng:90,cd:50,col:'#9d9',cool:200,s:18,aoe:45,slw:150,g:1},
 {n:'波動ネコ',ic:'🌊',r:2,cost:450,hp:320,atk:38,spd:1,rng:110,cd:65,col:'#7df',cool:360,s:19,wv:260,g:1},
 {n:'雪だるまネコ',ic:'⛄',r:2,cost:500,hp:300,atk:30,spd:0.9,rng:180,cd:70,col:'#eff',cool:400,s:19,aoe:70,slw:200,g:1},
-{n:'クジラネコ',ic:'🐋',r:3,cost:1000,hp:1500,atk:90,spd:0.8,rng:120,cd:75,col:'#69c',cool:800,s:31,wv:380,slw:90,g:1}];
+{n:'クジラネコ',ic:'🐋',r:3,cost:1000,hp:1500,atk:90,spd:0.8,rng:120,cd:75,col:'#69c',cool:800,s:31,wv:380,slw:90,g:1},
+// レジェステのボス(ガチャには出ない)
+{n:'ゴリラ大将',ic:'🦍',r:4,cost:900,hp:2200,atk:110,spd:1,rng:40,cd:60,col:'#a76',cool:600,s:30,aoe:70,bs:1},
+{n:'伝説の龍',ic:'🐲',r:4,cost:1200,hp:2200,atk:130,spd:0.9,rng:150,cd:80,col:'#fc3',cool:720,s:32,wv:320,bs:1},
+{n:'クラーケン',ic:'🐙',r:4,cost:1300,hp:3000,atk:120,spd:0.8,rng:130,cd:70,col:'#f7a',cool:780,s:32,aoe:90,slw:180,bs:1},
+{n:'魔王',ic:'😈',r:4,cost:1800,hp:4200,atk:220,spd:0.8,rng:170,cd:75,col:'#a4d',cool:960,s:34,wv:400,slw:150,bs:1}];
 UNITS.forEach((u,i)=>u.id=i);
 const GACHA=UNITS.filter(u=>u.g);
+const BOSS_UNITS=UNITS.filter(u=>u.bs);
 const ENEMYSETS=[
 [{n:'わんこ',ic:'🐶',hp:50,atk:5,spd:1,rng:28,cd:50,col:'#a85',s:13},
 {n:'へび',ic:'🐍',hp:90,atk:8,spd:1.6,rng:28,cd:45,col:'#5a5',s:13},
@@ -77,8 +83,13 @@ const ENEMYSETS=[
 {n:'宇宙大王',ic:'👾',hp:5000,atk:130,spd:0.45,rng:46,cd:100,col:'#f4a',s:34}],
 [{n:'サソリ',ic:'🦂',hp:280,atk:22,spd:1.2,rng:30,cd:50,col:'#c74',s:14},
 {n:'コウモリ',ic:'🦇',hp:220,atk:26,spd:2,rng:30,cd:45,col:'#86a',s:13},
-{n:'モアイ',ic:'🗿',hp:1800,atk:75,spd:0.6,rng:38,cd:85,col:'#999',s:26},
-{n:'伝説の龍',ic:'🐲',hp:3500,atk:100,spd:0.45,rng:60,cd:100,col:'#fc3',s:36}]];
+{n:'モアイ',ic:'🗿',hp:1800,atk:75,spd:0.6,rng:38,cd:85,col:'#999',s:26}]];
+// レジェステ5面ごとのボス。クリアすると同じ順番の味方ボス(BOSS_UNITS)が手に入る
+const BOSSES=[
+{n:'ゴリラ大将',ic:'🦍',hp:1800,atk:50,spd:0.6,rng:40,cd:80,col:'#a76',s:32,aoe:60},
+{n:'伝説の龍',ic:'🐲',hp:2400,atk:55,spd:0.45,rng:120,cd:110,col:'#fc3',s:36,wv:240},
+{n:'クラーケン',ic:'🐙',hp:3200,atk:60,spd:0.45,rng:100,cd:100,col:'#f7a',s:36,aoe:70,slw:120},
+{n:'魔王',ic:'😈',hp:4500,atk:80,spd:0.4,rng:130,cd:110,col:'#a4d',s:38,wv:300,slw:120}];
 const CHAPTERS=['はじまり編','日本編','未来編','宇宙編','レジェステ'];
 const CH=[
 {set:0,eb:[1500,9000],iv:[220,110],sc:[.6,1.6],names:['草原','わんこ平原','へび砂漠','くまの森','雪山','湿地','火山','海岸','洞窟','ボス城'],
@@ -89,17 +100,21 @@ pal:[['#f8dcb0','#b86'],['#e8b8b8','#a76'],['#fdd','#9a7'],['#cde','#987'],['#8a
 pal:[['#2a2a5a','#335'],['#6fb7e8','#cde'],['#556','#445'],['#305','#a0f'],['#222','#444'],['#9cf','#ccc'],['#fff','#cef'],['#048','#27a'],['#112','#556'],['#0a2a3a','#146']]},
 {set:3,eb:[16000,42000],iv:[130,90],sc:[1.4,2.2],names:['月面基地','火星','小惑星帯','木星の嵐','土星の輪','金星','冥王星','ブラックホール','銀河の果て','宇宙大王の要塞'],
 pal:[['#111','#aaa'],['#4a1a10','#b53'],['#101018','#667'],['#531','#c96'],['#1a1030','#cb8'],['#a83','#eb6'],['#223','#9ab'],['#000','#303'],['#102','#436'],['#200a30','#424']]},
-{set:4,eb:[20000,50000],iv:[130,95],sc:[1.4,2.2],names:['伝説のはじまり','風の谷','いにしえの遺跡','嘆きの砂漠','雷鳴の塔','氷結の大地','炎の祭壇','天空の回廊','奈落の門','伝説の頂'],
-pal:[['#6a3a6a','#654'],['#3a6a7a','#575'],['#8a6a3a','#a86'],['#a4522a','#c95'],['#333a5a','#556'],['#5a8aaa','#cde'],['#7a2018','#532'],['#c8a050','#eda'],['#2a0a2a','#323'],['#5a1030','#a82']]}];
+{set:4,eb:[20000,60000],iv:[130,95],sc:[1.4,2.2],names:['伝説のはじまり','風の谷','いにしえの遺跡','嘆きの砂漠','大将の砦','氷結の大地','炎の祭壇','天空の回廊','奈落の門','龍の巣',
+'幻の密林','水晶の洞窟','沈んだ神殿','渦巻く海','深海の底','黒い雲','呪われた城下','地獄の橋','魔界の扉','魔王の玉座'],
+pal:[['#6a3a6a','#654'],['#3a6a7a','#575'],['#8a6a3a','#a86'],['#a4522a','#c95'],['#333a5a','#556'],['#5a8aaa','#cde'],['#7a2018','#532'],['#c8a050','#eda'],['#2a0a2a','#323'],['#5a1030','#a82'],
+['#2a6a3a','#363'],['#5a6ac0','#aac'],['#4a8a8a','#687'],['#1a6a9a','#358'],['#0a2050','#235'],['#444450','#555'],['#4a2a4a','#434'],['#8a2a10','#421'],['#380838','#312'],['#200008','#511']]}];
 const STAGES=[];
-CH.forEach((c,ci)=>c.names.forEach((n,i)=>{const p=i/9,L=(a)=>a[0]+(a[1]-a[0])*p,bear=i===0?0:.1+.35*p,rest=1-bear,dog=rest*(.6-.3*p);
-STAGES.push({ch:ci,set:c.set,n,bg:c.pal[i][0],gr:c.pal[i][1],eb:Math.round(L(c.eb)),iv:L(c.iv),sc:L(c.sc),mix:[dog,rest-dog,bear],boss:(i===4||i===9)?1:0,pw:1+ci*.25+i*.08,rw:60+i*10+ci*30})}));
+CH.forEach((c,ci)=>c.names.forEach((n,i)=>{const p=i/(c.names.length-1),L=(a)=>a[0]+(a[1]-a[0])*p,bear=i===0?0:.1+.35*p,rest=1-bear,dog=rest*(.6-.3*p);
+STAGES.push({ch:ci,set:c.set,n,bg:c.pal[i][0],gr:c.pal[i][1],eb:Math.round(L(c.eb)),iv:L(c.iv),sc:L(c.sc),mix:[dog,rest-dog,bear],boss:i%5===4?1:0,pw:ci===4?2+i*.045:1+ci*.25+i*.08,rw:60+i*10+ci*30,bi:ci===4&&i%5===4?(i-4)/5:-1})}));
 
 // セーブデータ
 let SV=JSON.parse(localStorage.getItem('nyanko_save2')||'null')||{cleared:+(localStorage.getItem('nyanko_cleared')||0),gold:300,owned:{},loadout:[0,1,2,3,4]};
 for(let i=0;i<5;i++)SV.owned[i]=SV.owned[i]||1;
 const save=()=>localStorage.setItem('nyanko_save2',JSON.stringify(SV));
 SV.lg=SV.lg||0;
+const grantBosses=()=>BOSS_UNITS.forEach((u,k)=>{if(SV.lg>=(k+1)*5)SV.owned[u.id]=1});
+grantBosses();
 // レジェンド(40〜)ははじまり編クリアで解放し、進行は別管理
 const isOpen=i=>i<40?i<=SV.cleared:SV.cleared>=10&&i-40<=SV.lg;
 const isWon=i=>i<40?i<SV.cleared:i-40<SV.lg;
@@ -175,7 +190,7 @@ CHAPTERS.forEach((cn,ci)=>{const b=document.createElement('button');b.textConten
 b.disabled=!isOpen(STAGES.findIndex(s=>s.ch===ci));if(ci===chSel)b.style.background='#fff';b.onclick=()=>{chSel=ci;renderLobby()};row.appendChild(b)});p.appendChild(row);
 STAGES.forEach((s,i)=>{if(s.ch!==chSel)return;
 const b=document.createElement('button'),ok=isOpen(i);
-b.textContent=(isWon(i)?'⭐ ':ok?'▶ ':'🔒 ')+stName(i)+' '+s.n+(s.boss?' 👑':'');b.disabled=!ok;b.onclick=()=>startStage(i);p.appendChild(b)});
+b.textContent=(isWon(i)?'⭐ ':ok?'▶ ':'🔒 ')+stName(i)+' '+s.n+(s.bi>=0?' 👑 '+BOSSES[s.bi].ic+BOSSES[s.bi].n+'が手に入る':s.boss?' 👑':'');b.disabled=!ok;b.onclick=()=>startStage(i);p.appendChild(b)});
 }else if(tab==='ga'){
 const a=document.createElement('button');a.textContent='ガチャ 1回 💎100';a.disabled=SV.gold<100;a.onclick=()=>pull(1);
 const b=document.createElement('button');b.textContent='ガチャ 10回 💎900(★★以上1体確定)';b.disabled=SV.gold<900;b.onclick=()=>pull(10);
@@ -216,7 +231,7 @@ S.esp--;if(S.esp<=0){if(S.u.filter(a=>a.mn).length<5)spawnE();S.esp=Math.max(180
 {const m=st.pw;
 const cs=(k,th,e)=>{if(!S.tr[k]&&S.eb<=S.eMax*th){S.tr[k]=1;S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*m,x:EB-20,cdt:0,team:1})}};
 if(st.mix[2]>0){cs(0,.6,ES[2]);cs(1,.25,ES[2])}
-if(st.boss)cs(3,.4,ES[3])}
+if(st.boss)cs(3,.4,st.bi>=0?BOSSES[st.bi]:ES[3])}
 for(const a of S.u){
 a.cdt=Math.max(0,a.cdt-1);if(a.am>0)a.am--;if(a.fl>0)a.fl--;
 const dir=a.team?-1:1;
@@ -235,7 +250,7 @@ S.shots.forEach(s=>s.l--);S.shots=S.shots.filter(s=>s.l>0);
 if(S.eb<=0){S.over=1;S.win=1;
 const first=!isWon(S.st);
 S.gain=first?st.rw*2:Math.round(st.rw/3);SV.gold+=S.gain;
-if(first){if(S.st<40)SV.cleared=S.st+1;else SV.lg=S.st-39}save()}
+if(first){if(S.st<40)SV.cleared=S.st+1;else{SV.lg=S.st-39;grantBosses();S.got=BOSS_UNITS[st.bi]}}save()}
 if(S.pb<=0){S.over=1;S.win=0}
 }
 function bar(x,y,w,r,col){g.fillStyle='#000';g.fillRect(x-1,y-1,w+2,8);g.fillStyle=col;g.fillRect(x,y,w*Math.max(0,r),6)}
@@ -258,7 +273,8 @@ g.strokeStyle='#ff0';g.lineWidth=3;for(const s of S.shots){g.beginPath();if(s.r)
 g.fillStyle=st.ch>=2?'#fff':'#000';g.font='bold 20px sans-serif';g.textAlign='left';
 g.fillText('💰 '+Math.floor(S.m)+' / '+S.mx+'   '+CHAPTERS[st.ch]+' '+stName(S.st)+' '+st.n,10,26);
 if(S.over){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,0,W,360);g.fillStyle='#fff';g.font='bold 56px sans-serif';g.textAlign='center';g.fillText(S.win?'勝利!':'敗北…',W/2,180);
-if(S.win){g.font='bold 24px sans-serif';g.fillText('💎 +'+S.gain+' ゴールド獲得',W/2,225)}}
+if(S.win){g.font='bold 24px sans-serif';g.fillText('💎 +'+S.gain+' ゴールド獲得',W/2,225);
+if(S.got){g.fillStyle='#fd4';g.fillText(S.got.ic+' '+S.got.n+'が仲間になった! 「編成」で出撃できます',W/2,270)}}}
 TYPES.forEach((t,i)=>{btns[i].textContent=(i+1)+'. '+t.ic+t.n+' ¥'+t.cost+(S.cds[i]>0?' ('+Math.ceil(S.cds[i]/60)+'s)':'');btns[i].disabled=S.m<t.cost||S.cds[i]>0});
 up.textContent=S.lvl>=8?'城MAX':'城強化 Lv'+S.lvl+' ¥'+S.lvl*300;up.disabled=S.lvl>=8||S.m<S.lvl*300;
 }
