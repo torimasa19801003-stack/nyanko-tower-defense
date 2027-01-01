@@ -223,7 +223,8 @@ TYPES=SV.loadout.map(id=>{const u=UNITS[id],b=bonus(id);return {...u,hp:Math.rou
 init(i);BG=makeBG(i);scene='play';$('lobby').style.display='none';c.style.display='block';ui.style.display='flex';c.style.background=STAGES[i].bg;
 ui.innerHTML='';btns.length=0;
 TYPES.forEach((t,k)=>{const b=document.createElement('button');b.onclick=()=>spawn(k);ui.appendChild(b);btns.push(b)});
-up=document.createElement('button');up.onclick=()=>{const k=S.lvl*300;if(S.m>=k&&S.lvl<8){S.m-=k;S.lvl++;S.mx+=300}};ui.appendChild(up);
+up=document.createElement('button');up.onclick=()=>{const k=S.lvl*300;if(!S.paused&&S.m>=k&&S.lvl<8){S.m-=k;S.lvl++;S.mx+=300}};ui.appendChild(up);
+pz=document.createElement('button');pz.textContent='⏸ 一時停止';pz.onclick=togglePause;ui.appendChild(pz);
 rs=document.createElement('button');rs.textContent='リスタート';rs.onclick=()=>init();ui.appendChild(rs);
 lb=document.createElement('button');lb.textContent='ロビーへ';lb.onclick=showLobby;ui.appendChild(lb)}
 
@@ -264,7 +265,8 @@ for(let j=0;j<n;j++){const u=roll(n===10&&j===9&&!gachaRes.some(x=>x.r>=1)?1:0);
 save();renderLobby()}
 
 // バトル
-function spawn(i){const t=TYPES[i];if(!t||S.over||S.m<t.cost||S.cds[i]>0)return;S.m-=t.cost;S.cds[i]=t.cool;S.u.push({...t,x:PB+20,mhp:t.hp,cdt:0,team:0})}
+function togglePause(){if(!S.over){S.paused=!S.paused;draw()}}
+function spawn(i){const t=TYPES[i];if(!t||S.over||S.paused||S.m<t.cost||S.cds[i]>0)return;S.m-=t.cost;S.cds[i]=t.cool;S.u.push({...t,x:PB+20,mhp:t.hp,cdt:0,team:0})}
 function spawnE(){const st=STAGES[S.st],ES=ENEMYSETS[st.set],r=Math.random(),k=S.t/3600*st.sc,mx=st.mix;
 const e=ES[r<mx[0]/(mx[0]+mx[1])*.6?0:1],m=e.mt?1:(1+k*.5)*st.pw;
 S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*(1+k*.2),x:EB-20,cdt:0,team:1,mn:1})}
@@ -293,7 +295,7 @@ if(ws){w.end=w.x;S.shots.push({x:ws.x,y:GY-15,r:30,l:10});continue}
 for(const v of S.u)if(v.team!==w.team&&!w.done.has(v)&&Math.abs(v.x-w.x)<=20){w.done.add(v);v.hp-=dmg(w,v,w.fx.crit);v.fl=6;debuff(v,w.fx)}}
 S.waves=S.waves.filter(w=>(w.end-w.x)*w.d>0)}
 function step(){
-if(S.over)return;S.t++;
+if(S.over||S.paused)return;S.t++;
 S.m=Math.min(S.mx,S.m+0.7+S.lvl*0.36);
 S.cds=S.cds.map(x=>Math.max(0,x-1));
 const st=STAGES[S.st],ES=ENEMYSETS[st.set];
@@ -351,10 +353,12 @@ g.fillText('💰 '+Math.floor(S.m)+' / '+S.mx+'   '+CHAPTERS[st.ch]+' '+stName(S
 if(S.over){g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,0,W,360);g.fillStyle='#fff';g.font='bold 56px sans-serif';g.textAlign='center';g.fillText(S.win?'勝利!':'敗北…',W/2,180);
 if(S.win){g.font='bold 24px sans-serif';g.fillText('💎 +'+S.gain+' ゴールド獲得',W/2,225);
 if(S.got){g.fillStyle='#fd4';g.fillText(S.got.ic+' '+S.got.n+'が仲間になった! 「編成」で出撃できます',W/2,270)}}}
-TYPES.forEach((t,i)=>{btns[i].textContent=(i+1)+'. '+t.ic+t.n+' ¥'+t.cost+(S.cds[i]>0?' ('+Math.ceil(S.cds[i]/60)+'s)':'');btns[i].disabled=S.m<t.cost||S.cds[i]>0});
-up.textContent=S.lvl>=8?'城MAX':'城強化 Lv'+S.lvl+' ¥'+S.lvl*300;up.disabled=S.lvl>=8||S.m<S.lvl*300;
+if(S.paused){g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,0,W,360);g.fillStyle='#fff';g.textAlign='center';g.font='bold 48px sans-serif';g.fillText('⏸ 一時停止中',W/2,180);g.font='20px sans-serif';g.fillText('「再開」ボタンか P キーで再開',W/2,225)}
+pz.textContent=S.paused?'▶ 再開':'⏸ 一時停止';pz.disabled=!!S.over;
+TYPES.forEach((t,i)=>{btns[i].textContent=(i+1)+'. '+t.ic+t.n+' ¥'+t.cost+(S.cds[i]>0?' ('+Math.ceil(S.cds[i]/60)+'s)':'');btns[i].disabled=S.paused||S.m<t.cost||S.cds[i]>0});
+up.textContent=S.lvl>=8?'城MAX':'城強化 Lv'+S.lvl+' ¥'+S.lvl*300;up.disabled=S.paused||S.lvl>=8||S.m<S.lvl*300;
 }
-addEventListener('keydown',e=>{const i=+e.key-1;if(scene==='play'&&i>=0&&i<5)spawn(i)});
+addEventListener('keydown',e=>{const i=+e.key-1;if(scene==='play'&&i>=0&&i<5)spawn(i);if(scene==='play'&&!e.repeat&&(e.key==='p'||e.key==='P'||e.key==='Escape'))togglePause()});
 function loop(){if(scene==='play'){step();draw()}requestAnimationFrame(loop)}
 showLobby();loop();
 </script></body></html>
