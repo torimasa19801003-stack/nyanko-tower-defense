@@ -88,8 +88,8 @@ const ENEMYSETS=[
 const BOSSES=[
 {n:'ゴリラ大将',ic:'🦍',hp:1800,atk:50,spd:0.6,rng:40,cd:80,col:'#a76',s:32,aoe:60},
 {n:'伝説の龍',ic:'🐲',hp:2400,atk:55,spd:0.45,rng:120,cd:110,col:'#fc3',s:36,wv:240},
-{n:'クラーケン',ic:'🐙',hp:3200,atk:60,spd:0.45,rng:100,cd:100,col:'#f7a',s:36,aoe:70,slw:120},
-{n:'魔王',ic:'😈',hp:4500,atk:80,spd:0.4,rng:130,cd:110,col:'#a4d',s:38,wv:300,slw:120}];
+{n:'クラーケン',ic:'🐙',hp:3200,atk:60,spd:0.45,rng:100,cd:100,col:'#f7a',s:36,aoe:70,slw:120,slp:1},
+{n:'魔王',ic:'😈',hp:4500,atk:80,spd:0.4,rng:130,cd:110,col:'#a4d',s:38,wv:300,slw:120,wvp:1,slp:1}];
 const CHAPTERS=['はじまり編','日本編','未来編','宇宙編','レジェステ'];
 const CH=[
 {set:0,eb:[1500,9000],iv:[220,110],sc:[.6,1.6],names:['草原','わんこ平原','へび砂漠','くまの森','雪山','湿地','火山','海岸','洞窟','ボス城'],
@@ -217,10 +217,10 @@ function spawn(i){const t=TYPES[i];if(!t||S.over||S.m<t.cost||S.cds[i]>0)return;
 function spawnE(){const st=STAGES[S.st],ES=ENEMYSETS[st.set],r=Math.random(),k=S.t/3600*st.sc,mx=st.mix;
 const e=ES[r<mx[0]/(mx[0]+mx[1])*.6?0:1],m=(1+k*.5)*st.pw;
 S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*(1+k*.2),x:EB-20,cdt:0,team:1,mn:1})}
-function hit(a,tgt){a.cdt=a.cd;a.am=14;const dir=a.team?-1:1;const slw=a.slw&&Math.random()<PROC?a.slw:0;if(tgt){const vs=a.aoe?S.u.filter(b=>b.team!==a.team&&Math.abs(b.x-tgt.x)<=a.aoe):[tgt];for(const v of vs){v.hp-=a.atk;v.fl=6;if(slw)v.slow=slw}
+function hit(a,tgt){a.cdt=a.cd;a.am=14;const dir=a.team?-1:1;const slw=a.slw&&Math.random()<(a.slp||PROC)?a.slw:0;if(tgt){const vs=a.aoe?S.u.filter(b=>b.team!==a.team&&Math.abs(b.x-tgt.x)<=a.aoe):[tgt];for(const v of vs){v.hp-=a.atk;v.fl=6;if(slw)v.slow=slw}
 if(a.aoe)S.shots.push({x:tgt.x,y:GY-15,r:a.aoe,l:10});else if(a.rng>100)S.shots.push({x:a.x,y:GY-20,tx:tgt.x,l:8});else S.shots.push({x:tgt.x,y:GY-20,sl:1,d:dir,l:8})}
 else{if(a.team)S.pb-=a.atk;else S.eb-=a.atk;S.shots.push({x:a.team?PB+25:EB-25,y:GY-40,sl:1,d:dir,l:8})}
-if(a.wv&&Math.random()<PROC)S.waves.push({x:a.x,end:a.x+dir*a.wv,d:dir,team:a.team,atk:a.atk,slw,done:new Set()})}
+if(a.wv&&Math.random()<(a.wvp||PROC))S.waves.push({x:a.x,end:a.x+dir*a.wv,d:dir,team:a.team,atk:a.atk,slw,done:new Set()})}
 // 波動は前へ進みながら、触れた敵に1回ずつダメージを与える(城には当たらない)
 function stepWaves(){for(const w of S.waves){w.x+=12*w.d;for(const v of S.u)if(v.team!==w.team&&!w.done.has(v)&&Math.abs(v.x-w.x)<=20){w.done.add(v);v.hp-=w.atk;v.fl=6;if(w.slw)v.slow=w.slw}}
 S.waves=S.waves.filter(w=>(w.end-w.x)*w.d>0)}
