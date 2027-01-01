@@ -312,6 +312,8 @@ S.esp--;if(S.esp<=0){if(S.u.filter(a=>a.mn).length<3)spawnE();S.esp=Math.max(270
 const cs=(k,th,e)=>{if(!S.tr[k]&&S.eb<=S.eMax*th){S.tr[k]=1;S.u.push({...e,hp:e.mt?e.hp:e.hp*m,mhp:e.mt?e.hp:e.hp*m,atk:e.atk*m,x:EB-20,cdt:0,team:1})}};
 if(st.mix[2]>0){cs(0,.6,ES[2]);cs(1,.25,ES[2])}
 if(st.mids)st.mids.forEach((md,k)=>cs(10+k,md.hp,md.e));
+// 降臨 第7弾は20秒ごとにも中ボスが1体ずつ順番に出る
+if(st.mids&&S.t%1200===0){const e=[MID.spider,MID.oni,MID.golem][(S.t/1200-1)%3];S.u.push({...e,mhp:e.hp,x:EB-20,cdt:0,team:1})}
 if(st.boss&&!S.tr[3]&&S.eb<S.eMax){cs(3,1,st.bossE||(st.bi>=0?BOSSES[st.bi]:ES[3]));S.shock=40;for(const a of S.u)if(!a.team)a.kb=18}}
 if(S.shock>0)S.shock--;
 for(const a of S.u){
