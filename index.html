@@ -76,7 +76,9 @@ const UNITS=[
 // ws: 敵の波動を打ち消す
 {n:'盾ネコ',ic:'🛡️',r:1,cost:220,hp:750,atk:12,spd:1,rng:30,cd:60,col:'#9cf',cool:220,s:20,ws:1,g:1},
 // 降臨 第5弾の報酬(cyc: 渦の見た目)
-{n:'サイクロン',ic:'🌀',r:5,cost:1800,hp:3200,atk:130,spd:1.4,rng:150,cd:50,col:'#5cc',cool:960,s:36,aoe:100,psh:1,ad:1,cyc:1}];
+{n:'サイクロン',ic:'🌀',r:5,cost:1800,hp:3200,atk:130,spd:1.4,rng:150,cd:50,col:'#5cc',cool:960,s:36,aoe:100,psh:1,ad:1,cyc:1},
+// 降臨 第6弾の報酬(np: 猫パンチ。メタルの敵にダメージが通る)
+{n:'猫パンチ',ic:'🥊',r:5,cost:900,hp:2200,atk:120,spd:1.5,rng:45,cd:30,col:'#fa8',cool:420,s:28,aoe:40,ad:1,np:1}];
 UNITS.forEach((u,i)=>u.id=i);
 const GACHA=UNITS.filter(u=>u.g);
 const BOSS_UNITS=UNITS.filter(u=>u.bs),ADV_UNITS=UNITS.filter(u=>u.ad);
@@ -115,7 +117,13 @@ const ADV=[
 {n:'大地の神殿',bg:'#d8a860',gr:'#8a6a3a',eb:13000,e:{n:'大象神',ic:'🐘',hp:20000,atk:170,spd:0.35,rng:70,cd:110,col:'#aab',s:46,aoe:120}},
 {n:'灼熱の天',bg:'#f07030',gr:'#a84a20',eb:17000,e:{n:'太陽神',ic:'🌞',hp:18000,atk:160,spd:0.4,rng:220,cd:130,col:'#fd3',s:44,wv:350,wvp:1}},
 {n:'堕ちた空',bg:'#301848',gr:'#3a2a4a',eb:22000,e:{n:'堕天使',ic:'👿',hp:28000,atk:210,spd:0.4,rng:180,cd:110,col:'#84c',s:44,aoe:100,wv:300,slw:150,wvp:.5,slp:1}},
-{n:'嵐の目',bg:'#3a5a6a',gr:'#2a4a4a',eb:26000,e:{n:'サイクロン',ic:'🌀',hp:32000,atk:150,spd:0.7,rng:130,cd:60,col:'#5cc',s:48,aoe:100,psh:1,cyc:1}}];
+{n:'嵐の目',bg:'#3a5a6a',gr:'#2a4a4a',eb:26000,e:{n:'サイクロン',ic:'🌀',hp:32000,atk:150,spd:0.7,rng:130,cd:60,col:'#5cc',s:48,aoe:100,psh:1,cyc:1}},
+{n:'拳の道場',bg:'#e8c890',gr:'#9a6a3a',eb:20000,e:{n:'猫パンチ',ic:'🥊',hp:24000,atk:130,spd:0.9,rng:50,cd:40,col:'#fa8',s:44,psh:1}},
+// mt: メタル。猫パンチ以外の攻撃は1ダメージ
+{n:'鋼の要塞',bg:'#5a6068',gr:'#3a3e44',eb:18000,set:6,e:{n:'メタルキング',ic:'🤖',hp:6000,atk:120,spd:0.4,rng:60,cd:80,col:'#c8ced6',s:44,aoe:70,mt:1}}];
+ENEMYSETS[6]=[
+{n:'メタルわんこ',ic:'🐶',hp:400,atk:30,spd:1,rng:28,cd:50,col:'#c8ced6',s:15,mt:1},
+{n:'メタルへび',ic:'🐍',hp:300,atk:35,spd:1.6,rng:28,cd:45,col:'#c8ced6',s:15,mt:1}];
 const CHAPTERS=['はじまり編','日本編','未来編','宇宙編','レジェステ','降臨'];
 const CH=[
 {set:0,eb:[1500,9000],iv:[220,110],sc:[.6,1.6],names:['草原','わんこ平原','へび砂漠','くまの森','雪山','湿地','火山','海岸','洞窟','ボス城'],
@@ -133,7 +141,7 @@ pal:[['#6a3a6a','#654'],['#3a6a7a','#575'],['#8a6a3a','#a86'],['#a4522a','#c95']
 const STAGES=[];
 CH.forEach((c,ci)=>c.names.forEach((n,i)=>{const p=i/(c.names.length-1),L=(a)=>a[0]+(a[1]-a[0])*p,bear=i===0?0:.1+.35*p,rest=1-bear,dog=rest*(.6-.3*p);
 STAGES.push({ch:ci,set:c.set,n,bg:c.pal[i][0],gr:c.pal[i][1],eb:Math.round(L(c.eb)),iv:L(c.iv),sc:L(c.sc),mix:[dog,rest-dog,bear],boss:i%5===4?1:0,pw:ci===4?2+i*.045:1+ci*.25+i*.08,rw:60+i*10+ci*30,bi:ci===4&&i%5===4?(i-4)/5:-1})}));
-ADV.forEach((a,k)=>STAGES.push({ch:5,set:5,n:a.n,bg:a.bg,gr:a.gr,eb:a.eb,iv:130,sc:1,mix:[.6,.4,0],boss:1,pw:1,rw:200+k*50,bi:-1,adv:k,bossE:a.e}));
+ADV.forEach((a,k)=>STAGES.push({ch:5,set:a.set||5,n:a.n,bg:a.bg,gr:a.gr,eb:a.eb,iv:130,sc:1,mix:[.6,.4,0],boss:1,pw:1,rw:200+k*50,bi:-1,adv:k,bossE:a.e}));
 
 // セーブデータ
 let SV=JSON.parse(localStorage.getItem('nyanko_save2')||'null')||{cleared:+(localStorage.getItem('nyanko_cleared')||0),gold:300,owned:{},loadout:[0,1,2,3,4]};
@@ -225,7 +233,7 @@ CHAPTERS.forEach((cn,ci)=>{const b=document.createElement('button');b.textConten
 b.disabled=!isOpen(STAGES.findIndex(s=>s.ch===ci));if(ci===chSel)b.style.background='#fff';b.onclick=()=>{chSel=ci;renderLobby()};row.appendChild(b)});p.appendChild(row);
 STAGES.forEach((s,i)=>{if(s.ch!==chSel)return;
 const b=document.createElement('button'),ok=isOpen(i);
-b.textContent=(isWon(i)?'⭐ ':ok?'▶ ':'🔒 ')+stName(i)+' '+s.n+(s.bossE?' 👑 '+s.bossE.ic+s.bossE.n+'が手に入る':s.bi>=0?' 👑 '+BOSSES[s.bi].ic+BOSSES[s.bi].n+'が手に入る':i===39?' 👑 '+SPACE_UNIT.ic+SPACE_UNIT.n+'が手に入る':s.boss?' 👑':'');b.disabled=!ok;b.onclick=()=>startStage(i);p.appendChild(b)});
+b.textContent=(isWon(i)?'⭐ ':ok?'▶ ':'🔒 ')+stName(i)+' '+s.n+(s.bossE?(ADV_UNITS[s.adv]?' 👑 '+s.bossE.ic+s.bossE.n+'が手に入る':' ⚙️メタルの敵(猫パンチが必要)'):s.bi>=0?' 👑 '+BOSSES[s.bi].ic+BOSSES[s.bi].n+'が手に入る':i===39?' 👑 '+SPACE_UNIT.ic+SPACE_UNIT.n+'が手に入る':s.boss?' 👑':'');b.disabled=!ok;b.onclick=()=>startStage(i);p.appendChild(b)});
 }else if(tab==='ga'){
 const a=document.createElement('button');a.textContent='ガチャ 1回 💎100';a.disabled=SV.gold<100;a.onclick=()=>pull(1);
 const b=document.createElement('button');b.textContent='ガチャ 10回 💎900(★★以上1体確定)';b.disabled=SV.gold<900;b.onclick=()=>pull(10);
@@ -236,7 +244,7 @@ const r=document.createElement('div');r.className='res';gachaRes.forEach(u=>r.ap
 const t=document.createElement('div');t.style.fontSize='13px';t.textContent='出撃ユニットを最大5体まで選択('+SV.loadout.length+'/5)。タップで入れ替え。';p.appendChild(t);
 const r=document.createElement('div');r.className='res';
 UNITS.filter(u=>SV.owned[u.id]).forEach(u=>{const sel=SV.loadout.includes(u.id),b=bonus(u.id);
-r.appendChild(card(u,'¥'+u.cost+' HP'+Math.round(u.hp*b)+' ATK'+Math.round(u.atk*b)+(u.aoe?' 範囲':'')+(u.wv?' 波動25%':'')+(u.slw?' 鈍足25%':'')+(u.psh?' ふっとばし25%':'')+(u.stp?' 止める25%':'')+(u.ws?' 波動ストッパー':'')+(u.ad?' 降臨特攻':''),()=>{
+r.appendChild(card(u,'¥'+u.cost+' HP'+Math.round(u.hp*b)+' ATK'+Math.round(u.atk*b)+(u.aoe?' 範囲':'')+(u.wv?' 波動25%':'')+(u.slw?' 鈍足25%':'')+(u.psh?' ふっとばし25%':'')+(u.stp?' 止める25%':'')+(u.ws?' 波動ストッパー':'')+(u.ad?' 降臨特攻':'')+(u.np?' メタルに有効':''),()=>{
 if(sel){if(SV.loadout.length>1)SV.loadout=SV.loadout.filter(x=>x!==u.id)}else if(SV.loadout.length<5)SV.loadout.push(u.id);
 save();renderLobby()},sel))});
 p.appendChild(r)}}
@@ -253,9 +261,10 @@ S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*(1+k*.2),x:EB-20,cdt:0,team:1,mn:1
 function hit(a,tgt){a.cdt=a.cd;a.am=14;const dir=a.team?-1:1;const slw=a.slw&&Math.random()<(a.slp||PROC)?a.slw:0;const psh=a.psh&&Math.random()<PROC,stp=a.stp&&Math.random()<PROC?a.stp:0,fx={slw,psh,stp};if(tgt){const vs=a.aoe?S.u.filter(b=>b.team!==a.team&&Math.abs(b.x-tgt.x)<=a.aoe):[tgt];for(const v of vs){v.hp-=dmg(a,v);v.fl=6;debuff(v,fx)}
 if(a.aoe)S.shots.push({x:tgt.x,y:GY-15,r:a.aoe,l:10});else if(a.rng>100)S.shots.push({x:a.x,y:GY-20,tx:tgt.x,l:8});else S.shots.push({x:tgt.x,y:GY-20,sl:1,d:dir,l:8})}
 else{if(a.team)S.pb-=a.atk;else S.eb-=a.atk;S.shots.push({x:a.team?PB+25:EB-25,y:GY-40,sl:1,d:dir,l:8})}
-if(a.wv&&Math.random()<(a.wvp||PROC))S.waves.push({x:a.x,end:a.x+dir*a.wv,d:dir,team:a.team,atk:a.atk,ad:a.ad,fx,done:new Set()})}
+if(a.wv&&Math.random()<(a.wvp||PROC))S.waves.push({x:a.x,end:a.x+dir*a.wv,d:dir,team:a.team,atk:a.atk,ad:a.ad,np:a.np,fx,done:new Set()})}
 // 降臨特攻: 降臨ドロップキャラは降臨ステージの敵に3倍ダメージ
-function dmg(a,v){return a.ad&&v.team&&STAGES[S.st].ch===5?a.atk*3:a.atk}
+// メタルには猫パンチだけが通り(5倍)、それ以外は1ダメージ
+function dmg(a,v){if(v.mt)return a.np?a.atk*5:1;return a.ad&&v.team&&STAGES[S.st].ch===5?a.atk*3:a.atk}
 function debuff(v,f){if(f.slw)v.slow=f.slw;if(f.stp)v.stop=f.stp;if(f.psh)v.kb=10}
 function drawCyclone(x,y,s,col,flash){const t=S.t/6,c1=flash?'#fff':col;
 g.save();g.lineWidth=2;g.strokeStyle='#000';
@@ -303,7 +312,7 @@ S.shots.forEach(s=>s.l--);S.shots=S.shots.filter(s=>s.l>0);
 if(S.eb<=0){S.over=1;S.win=1;
 const first=!isWon(S.st);
 S.gain=first?st.rw*2:Math.round(st.rw/3);SV.gold+=S.gain;
-if(first){if(S.st<40){SV.cleared=S.st+1;if(S.st===39){grantBosses();S.got=SPACE_UNIT}}else if(S.st<60){SV.lg=S.st-39;grantBosses();S.got=BOSS_UNITS[st.bi]}else{SV.ad[st.adv]=1;S.got=ADV_UNITS[st.adv];SV.owned[S.got.id]=1}}save()}
+if(first){if(S.st<40){SV.cleared=S.st+1;if(S.st===39){grantBosses();S.got=SPACE_UNIT}}else if(S.st<60){SV.lg=S.st-39;grantBosses();S.got=BOSS_UNITS[st.bi]}else{SV.ad[st.adv]=1;S.got=ADV_UNITS[st.adv];if(S.got)SV.owned[S.got.id]=1}}save()}
 if(S.pb<=0){S.over=1;S.win=0}
 }
 function bar(x,y,w,r,col){g.fillStyle='#000';g.fillRect(x-1,y-1,w+2,8);g.fillStyle=col;g.fillRect(x,y,w*Math.max(0,r),6)}
@@ -318,6 +327,7 @@ if(a.cyc)drawCyclone(ox,y,a.s,a.col,a.fl>0);else{g.fillStyle=a.col;g.strokeStyle
 g.beginPath();g.ellipse(ox,y,a.s*sq,a.s/sq,0,0,7);g.fill();g.stroke();
 if(a.fl>0){g.fillStyle='rgba(255,255,255,.75)';g.fill()}
 g.font=Math.round(a.s*1.3)+'px serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#000';g.fillText(a.ic,ox,y+1);g.textBaseline='alphabetic';}
+if(a.mt&&!(a.fl>0)){g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(ox,y,a.s*.75,3.5,4.6);g.stroke();g.font='14px serif';g.textAlign='center';g.fillStyle='#000';g.fillText('⚙️',ox+a.s*.7,y-a.s*.6)}
 if(a.slow>0){g.fillStyle='rgba(60,140,255,.4)';g.beginPath();g.ellipse(ox,y,a.s*sq,a.s/sq,0,0,7);g.fill();g.font='14px serif';g.textAlign='center';g.fillStyle='#000';g.fillText('🐌',ox,GY+16)}
 if(a.stop>0){g.fillStyle='rgba(255,230,0,.45)';g.beginPath();g.ellipse(ox,y,a.s*sq,a.s/sq,0,0,7);g.fill();g.font='14px serif';g.textAlign='center';g.fillStyle='#000';g.fillText('💫',ox,GY+30)}
 if(a.hp<a.mhp)bar(a.x-15,y-a.s-10,30,a.hp/a.mhp,'#f33');
