@@ -57,10 +57,10 @@ const UNITS=[
 {n:'雪だるまネコ',ic:'⛄',r:2,cost:500,hp:300,atk:30,spd:0.9,rng:180,cd:70,col:'#eff',cool:400,s:19,aoe:70,slw:200,g:1},
 {n:'クジラネコ',ic:'🐋',r:3,cost:1000,hp:1500,atk:90,spd:0.8,rng:120,cd:75,col:'#69c',cool:800,s:31,wv:380,slw:90,g:1},
 // レジェステのボス(ガチャには出ない)
-{n:'ゴリラ大将',ic:'🦍',r:4,cost:900,hp:2200,atk:110,spd:1,rng:40,cd:60,col:'#a76',cool:600,s:30,aoe:70,bs:1},
-{n:'伝説の龍',ic:'🐲',r:4,cost:1200,hp:2200,atk:130,spd:0.9,rng:150,cd:80,col:'#fc3',cool:720,s:32,wv:320,bs:1},
-{n:'クラーケン',ic:'🐙',r:4,cost:1300,hp:3000,atk:120,spd:0.8,rng:130,cd:70,col:'#f7a',cool:780,s:32,aoe:90,slw:180,bs:1},
-{n:'魔王',ic:'😈',r:4,cost:1800,hp:4200,atk:220,spd:0.8,rng:170,cd:75,col:'#a4d',cool:960,s:34,wv:400,slw:150,bs:1},
+{n:'ゴリラ大将',ic:'🦍',r:4,cost:900,hp:1300,atk:65,spd:1,rng:40,cd:60,col:'#a76',cool:600,s:30,aoe:70,bs:1},
+{n:'伝説の龍',ic:'🐲',r:4,cost:1200,hp:1300,atk:80,spd:0.9,rng:150,cd:80,col:'#fc3',cool:720,s:32,wv:320,bs:1},
+{n:'クラーケン',ic:'🐙',r:4,cost:1300,hp:1800,atk:70,spd:0.8,rng:130,cd:70,col:'#f7a',cool:780,s:32,aoe:90,slw:180,bs:1},
+{n:'魔王',ic:'😈',r:4,cost:1800,hp:2500,atk:130,spd:0.8,rng:170,cd:75,col:'#a4d',cool:960,s:34,wv:400,slw:150,bs:1},
 // 降臨ステージの報酬
 {n:'聖獣ユニコーン',ic:'🦄',r:5,cost:1100,hp:2000,atk:110,spd:1.8,rng:160,cd:55,col:'#fbf',cool:660,s:30,aoe:80,ad:1},
 {n:'大象神',ic:'🐘',r:5,cost:1500,hp:6000,atk:100,spd:0.6,rng:60,cd:80,col:'#aab',cool:900,s:38,aoe:110,ad:1},
@@ -91,10 +91,10 @@ const ENEMYSETS=[
 {n:'モアイ',ic:'🗿',hp:1800,atk:75,spd:0.6,rng:38,cd:85,col:'#999',s:26}]];
 // レジェステ5面ごとのボス。クリアすると同じ順番の味方ボス(BOSS_UNITS)が手に入る
 const BOSSES=[
-{n:'ゴリラ大将',ic:'🦍',hp:1000,atk:30,spd:0.6,rng:40,cd:80,col:'#a76',s:32,aoe:60},
-{n:'伝説の龍',ic:'🐲',hp:1400,atk:33,spd:0.45,rng:120,cd:110,col:'#fc3',s:36,wv:240},
-{n:'クラーケン',ic:'🐙',hp:1900,atk:36,spd:0.45,rng:100,cd:100,col:'#f7a',s:36,aoe:70,slw:120,slp:1},
-{n:'魔王',ic:'😈',hp:2700,atk:48,spd:0.4,rng:130,cd:110,col:'#a4d',s:38,wv:300,slw:120,wvp:1,slp:1}];
+{n:'ゴリラ大将',ic:'🦍',hp:1800,atk:50,spd:0.6,rng:40,cd:80,col:'#a76',s:32,aoe:60},
+{n:'伝説の龍',ic:'🐲',hp:2400,atk:55,spd:0.45,rng:120,cd:110,col:'#fc3',s:36,wv:240},
+{n:'クラーケン',ic:'🐙',hp:3200,atk:60,spd:0.45,rng:100,cd:100,col:'#f7a',s:36,aoe:70,slw:120,slp:1},
+{n:'魔王',ic:'😈',hp:4500,atk:80,spd:0.4,rng:130,cd:110,col:'#a4d',s:38,wv:300,slw:120,wvp:1,slp:1}];
 // 降臨ステージの取り巻きとボス(ボスは ADV_UNITS と同じ順番)
 ENEMYSETS[5]=[
 {n:'まよい霊',ic:'👻',hp:500,atk:35,spd:1.1,rng:30,cd:50,col:'#ccd',s:14},
