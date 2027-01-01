@@ -76,7 +76,7 @@ const UNITS=[
 // ws: 敵の波動を打ち消す
 {n:'盾ネコ',ic:'🛡️',r:1,cost:220,hp:750,atk:12,spd:1,rng:30,cd:60,col:'#9cf',cool:220,s:20,ws:1,g:1},
 // 降臨 第5弾の報酬(cyc: 渦の見た目)
-{n:'サイクロン',ic:'🌀',r:5,cost:1800,hp:3200,atk:130,spd:1.4,rng:150,cd:50,col:'#5cc',cool:960,s:36,aoe:100,psh:1,ad:1,cyc:1},
+{n:'サイクロン',ic:'🌀',r:5,cost:1800,hp:3200,atk:130,spd:1.4,rng:40,cd:50,col:'#5cc',cool:960,s:36,aoe:100,psh:1,ad:1,cyc:1},
 // 降臨 第6弾の報酬(np: 猫パンチ。メタルの敵にダメージが通る)
 {n:'猫パンチ',ic:'🥊',r:5,cost:900,hp:2200,atk:120,spd:1.5,rng:45,cd:30,col:'#fa8',cool:420,s:28,aoe:40,ad:1,np:1}];
 UNITS.forEach((u,i)=>u.id=i);
@@ -117,7 +117,7 @@ const ADV=[
 {n:'大地の神殿',bg:'#d8a860',gr:'#8a6a3a',eb:13000,e:{n:'大象神',ic:'🐘',hp:20000,atk:170,spd:0.35,rng:70,cd:110,col:'#aab',s:46,aoe:120}},
 {n:'灼熱の天',bg:'#f07030',gr:'#a84a20',eb:17000,e:{n:'太陽神',ic:'🌞',hp:18000,atk:160,spd:0.4,rng:220,cd:130,col:'#fd3',s:44,wv:350,wvp:1}},
 {n:'堕ちた空',bg:'#301848',gr:'#3a2a4a',eb:22000,e:{n:'堕天使',ic:'👿',hp:28000,atk:210,spd:0.4,rng:180,cd:110,col:'#84c',s:44,aoe:100,wv:300,slw:150,wvp:.5,slp:1}},
-{n:'嵐の目',bg:'#3a5a6a',gr:'#2a4a4a',eb:26000,e:{n:'サイクロン',ic:'🌀',hp:32000,atk:150,spd:0.7,rng:130,cd:60,col:'#5cc',s:48,aoe:100,psh:1,cyc:1}},
+{n:'嵐の目',bg:'#3a5a6a',gr:'#2a4a4a',eb:26000,e:{n:'サイクロン',ic:'🌀',hp:32000,atk:150,spd:0.7,rng:50,cd:60,col:'#5cc',s:48,aoe:100,psh:1,cyc:1}},
 {n:'拳の道場',bg:'#e8c890',gr:'#9a6a3a',eb:20000,e:{n:'猫パンチ',ic:'🥊',hp:24000,atk:130,spd:0.9,rng:50,cd:40,col:'#fa8',s:44,psh:1}},
 // mt: メタル。猫パンチ以外の攻撃は1ダメージ
 {n:'鋼の要塞',bg:'#5a6068',gr:'#3a3e44',eb:18000,set:6,e:{n:'メタルキング',ic:'🤖',hp:6000,atk:120,spd:0.4,rng:60,cd:80,col:'#c8ced6',s:44,aoe:70,mt:1}}];
