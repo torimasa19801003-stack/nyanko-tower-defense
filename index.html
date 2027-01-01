@@ -227,7 +227,7 @@ if(S.over)return;S.t++;
 S.m=Math.min(S.mx,S.m+0.7+S.lvl*0.36);
 S.cds=S.cds.map(x=>Math.max(0,x-1));
 const st=STAGES[S.st],ES=ENEMYSETS[st.set];
-S.esp--;if(S.esp<=0){if(S.u.filter(a=>a.mn).length<5)spawnE();S.esp=Math.max(180,st.iv*2.4-S.t/60)}
+S.esp--;if(S.esp<=0){if(S.u.filter(a=>a.mn).length<3)spawnE();S.esp=Math.max(270,st.iv*3.2-S.t/90)}
 {const m=st.pw;
 const cs=(k,th,e)=>{if(!S.tr[k]&&S.eb<=S.eMax*th){S.tr[k]=1;S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*m,x:EB-20,cdt:0,team:1})}};
 if(st.mix[2]>0){cs(0,.6,ES[2]);cs(1,.25,ES[2])}
