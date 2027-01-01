@@ -72,7 +72,9 @@ const UNITS=[
 {n:'とけいネコ',ic:'⏰',r:2,cost:500,hp:320,atk:30,spd:0.9,rng:160,cd:70,col:'#fcc',cool:420,s:19,aoe:60,stp:90,g:1},
 {n:'時の番人',ic:'⌛',r:3,cost:1100,hp:1400,atk:85,spd:0.9,rng:200,cd:80,col:'#ec8',cool:840,s:30,aoe:90,stp:120,psh:1,g:1},
 // 宇宙編クリア報酬
-{n:'宇宙大王',ic:'👾',r:4,cost:1500,hp:1600,atk:90,spd:0.8,rng:150,cd:80,col:'#f4a',cool:900,s:32,aoe:90,wv:320,sp:1}];
+{n:'宇宙大王',ic:'👾',r:4,cost:1500,hp:1600,atk:90,spd:0.8,rng:150,cd:80,col:'#f4a',cool:900,s:32,aoe:90,wv:320,sp:1},
+// ws: 敵の波動を打ち消す
+{n:'盾ネコ',ic:'🛡️',r:1,cost:220,hp:750,atk:12,spd:1,rng:30,cd:60,col:'#9cf',cool:220,s:20,ws:1,g:1}];
 UNITS.forEach((u,i)=>u.id=i);
 const GACHA=UNITS.filter(u=>u.g);
 const BOSS_UNITS=UNITS.filter(u=>u.bs),ADV_UNITS=UNITS.filter(u=>u.ad);
@@ -231,7 +233,7 @@ const r=document.createElement('div');r.className='res';gachaRes.forEach(u=>r.ap
 const t=document.createElement('div');t.style.fontSize='13px';t.textContent='出撃ユニットを最大5体まで選択('+SV.loadout.length+'/5)。タップで入れ替え。';p.appendChild(t);
 const r=document.createElement('div');r.className='res';
 UNITS.filter(u=>SV.owned[u.id]).forEach(u=>{const sel=SV.loadout.includes(u.id),b=bonus(u.id);
-r.appendChild(card(u,'¥'+u.cost+' HP'+Math.round(u.hp*b)+' ATK'+Math.round(u.atk*b)+(u.aoe?' 範囲':'')+(u.wv?' 波動25%':'')+(u.slw?' 鈍足25%':'')+(u.psh?' ふっとばし25%':'')+(u.stp?' 止める25%':''),()=>{
+r.appendChild(card(u,'¥'+u.cost+' HP'+Math.round(u.hp*b)+' ATK'+Math.round(u.atk*b)+(u.aoe?' 範囲':'')+(u.wv?' 波動25%':'')+(u.slw?' 鈍足25%':'')+(u.psh?' ふっとばし25%':'')+(u.stp?' 止める25%':'')+(u.ws?' 波動ストッパー':'')+(u.ad?' 降臨特攻':''),()=>{
 if(sel){if(SV.loadout.length>1)SV.loadout=SV.loadout.filter(x=>x!==u.id)}else if(SV.loadout.length<5)SV.loadout.push(u.id);
 save();renderLobby()},sel))});
 p.appendChild(r)}}
@@ -245,13 +247,18 @@ function spawn(i){const t=TYPES[i];if(!t||S.over||S.m<t.cost||S.cds[i]>0)return;
 function spawnE(){const st=STAGES[S.st],ES=ENEMYSETS[st.set],r=Math.random(),k=S.t/3600*st.sc,mx=st.mix;
 const e=ES[r<mx[0]/(mx[0]+mx[1])*.6?0:1],m=(1+k*.5)*st.pw;
 S.u.push({...e,hp:e.hp*m,mhp:e.hp*m,atk:e.atk*(1+k*.2),x:EB-20,cdt:0,team:1,mn:1})}
-function hit(a,tgt){a.cdt=a.cd;a.am=14;const dir=a.team?-1:1;const slw=a.slw&&Math.random()<(a.slp||PROC)?a.slw:0;const psh=a.psh&&Math.random()<PROC,stp=a.stp&&Math.random()<PROC?a.stp:0,fx={slw,psh,stp};if(tgt){const vs=a.aoe?S.u.filter(b=>b.team!==a.team&&Math.abs(b.x-tgt.x)<=a.aoe):[tgt];for(const v of vs){v.hp-=a.atk;v.fl=6;debuff(v,fx)}
+function hit(a,tgt){a.cdt=a.cd;a.am=14;const dir=a.team?-1:1;const slw=a.slw&&Math.random()<(a.slp||PROC)?a.slw:0;const psh=a.psh&&Math.random()<PROC,stp=a.stp&&Math.random()<PROC?a.stp:0,fx={slw,psh,stp};if(tgt){const vs=a.aoe?S.u.filter(b=>b.team!==a.team&&Math.abs(b.x-tgt.x)<=a.aoe):[tgt];for(const v of vs){v.hp-=dmg(a,v);v.fl=6;debuff(v,fx)}
 if(a.aoe)S.shots.push({x:tgt.x,y:GY-15,r:a.aoe,l:10});else if(a.rng>100)S.shots.push({x:a.x,y:GY-20,tx:tgt.x,l:8});else S.shots.push({x:tgt.x,y:GY-20,sl:1,d:dir,l:8})}
 else{if(a.team)S.pb-=a.atk;else S.eb-=a.atk;S.shots.push({x:a.team?PB+25:EB-25,y:GY-40,sl:1,d:dir,l:8})}
-if(a.wv&&Math.random()<(a.wvp||PROC))S.waves.push({x:a.x,end:a.x+dir*a.wv,d:dir,team:a.team,atk:a.atk,fx,done:new Set()})}
+if(a.wv&&Math.random()<(a.wvp||PROC))S.waves.push({x:a.x,end:a.x+dir*a.wv,d:dir,team:a.team,atk:a.atk,ad:a.ad,fx,done:new Set()})}
+// 降臨特攻: 降臨ドロップキャラは降臨ステージの敵に3倍ダメージ
+function dmg(a,v){return a.ad&&v.team&&STAGES[S.st].ch===5?a.atk*3:a.atk}
 function debuff(v,f){if(f.slw)v.slow=f.slw;if(f.stp)v.stop=f.stp;if(f.psh)v.kb=10}
 // 波動は前へ進みながら、触れた敵に1回ずつダメージを与える(城には当たらない)
-function stepWaves(){for(const w of S.waves){w.x+=12*w.d;for(const v of S.u)if(v.team!==w.team&&!w.done.has(v)&&Math.abs(v.x-w.x)<=20){w.done.add(v);v.hp-=w.atk;v.fl=6;debuff(v,w.fx)}}
+function stepWaves(){for(const w of S.waves){w.x+=12*w.d;
+const ws=S.u.find(v=>v.ws&&v.team!==w.team&&v.hp>0&&Math.abs(v.x-w.x)<=20);
+if(ws){w.end=w.x;S.shots.push({x:ws.x,y:GY-15,r:30,l:10});continue}
+for(const v of S.u)if(v.team!==w.team&&!w.done.has(v)&&Math.abs(v.x-w.x)<=20){w.done.add(v);v.hp-=dmg(w,v);v.fl=6;debuff(v,w.fx)}}
 S.waves=S.waves.filter(w=>(w.end-w.x)*w.d>0)}
 function step(){
 if(S.over)return;S.t++;
